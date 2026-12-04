@@ -249,8 +249,8 @@ function AdminOrders() {
             </div>
           ) : (
             <>
-              {/* Desktop Table */}
-              <div className="hidden md:block bg-[#111827] border border-gray-800 rounded-2xl sm:rounded-[2rem] overflow-x-auto shadow-2xl">
+              {/* Desktop Table (xl and up so 768px & 905px never clip columns) */}
+              <div className="hidden xl:block bg-[#111827] border border-gray-800 rounded-2xl sm:rounded-[2rem] overflow-x-auto shadow-2xl">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-gray-900/50 text-[10px] font-black uppercase tracking-[0.18em] text-gray-500 border-b border-gray-800">
@@ -348,8 +348,8 @@ function AdminOrders() {
                 </table>
               </div>
 
-              {/* Mobile Cards View */}
-              <div className="md:hidden space-y-3 pb-6">
+              {/* Responsive Cards View (Mobile 360px, Tablet 768px, Small Laptop 905px) */}
+              <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3 pb-6">
                 {filteredOrders
                   .slice((page - 1) * ORDERS_PAGE_SIZE, page * ORDERS_PAGE_SIZE)
                   .map((order) => (

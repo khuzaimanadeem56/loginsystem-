@@ -249,8 +249,8 @@ function Sidebar() {
 
   return (
     <>
-      {/* 1. DESKTOP PERMANENT SIDEBAR */}
-      <aside className="hidden md:flex w-60 bg-[#020617] border-r border-white/5 h-screen flex-col font-sans transition-all flex-shrink-0">
+      {/* 1. DESKTOP PERMANENT SIDEBAR (narrower on 768px-1023px so 905px has generous breathing room) */}
+      <aside className="hidden md:flex md:w-52 lg:w-60 bg-[#020617] border-r border-white/5 h-screen flex-col font-sans transition-all flex-shrink-0">
         {renderNavContent(false)}
       </aside>
 

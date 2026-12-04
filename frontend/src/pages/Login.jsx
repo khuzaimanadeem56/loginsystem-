@@ -88,12 +88,14 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#0F111A] p-4 sm:p-6 md:p-8 relative overflow-x-hidden font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="min-h-screen w-full max-w-full flex flex-col items-center justify-center bg-[#0F111A] px-3 py-5 sm:p-6 lg:p-8 relative overflow-x-clip font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
 
-      {/* Background ambient glow blobs */}
-      <div className="absolute -top-40 -left-40 w-[480px] h-[480px] bg-cyan-500/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-[480px] h-[480px] bg-cyan-600/8 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-cyan-900/10 rounded-full blur-[100px] pointer-events-none" />
+      {/* Background ambient glow blobs safely clipped inside fixed viewport layer */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute -top-40 -left-40 w-[380px] h-[380px] bg-cyan-500/10 rounded-full blur-[120px]" />
+        <div className="absolute -bottom-40 -right-40 w-[380px] h-[380px] bg-cyan-600/8 rounded-full blur-[140px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[280px] bg-cyan-900/10 rounded-full blur-[100px]" />
+      </div>
 
       {/* Success Modal Overlay */}
       <AnimatePresence>
@@ -132,13 +134,13 @@ function Login() {
 
       {/* Main Split Card */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
-        className="w-full max-w-[940px] bg-[#1A1D2B] border border-white/5 rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_30px_80px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col md:flex-row relative z-10 my-auto"
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="w-full max-w-[900px] bg-[#1A1D2B] border border-white/5 rounded-3xl sm:rounded-[2.25rem] shadow-[0_30px_80px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col md:flex-row relative z-10 my-auto"
       >
         {/* LEFT PANEL — Cyan 3D Spheres + Welcome Hero */}
-        <div className="w-full md:w-[46%] bg-gradient-to-br from-[#0a1628] via-[#0c1f3a] to-[#071221] p-7 sm:p-10 lg:p-12 text-white relative overflow-hidden flex flex-col justify-between min-h-[220px] md:min-h-[560px]">
+        <div className="w-full md:w-[45%] bg-gradient-to-br from-[#0a1628] via-[#0c1f3a] to-[#071221] px-6 py-7 sm:p-8 lg:p-11 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px] md:min-h-[480px] lg:min-h-[540px]">
           <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-cyan-500/15 blur-[80px] pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-56 h-56 rounded-full bg-cyan-600/10 blur-[70px] pointer-events-none" />
 
@@ -165,8 +167,8 @@ function Login() {
           />
 
           {/* Top Brand / Welcome text */}
-          <div className="relative z-10 pt-3 sm:pt-5">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-widest uppercase text-white drop-shadow leading-snug italic">
+          <div className="relative z-10 pt-2 sm:pt-3">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-wider uppercase text-white drop-shadow leading-[1.2] italic pr-2">
               Welcome
             </h1>
             <p className="text-[11px] sm:text-xs font-bold tracking-[0.26em] text-cyan-400 uppercase mt-2">
@@ -184,7 +186,7 @@ function Login() {
         </div>
 
         {/* RIGHT PANEL — Dark Card Login Form */}
-        <div className="w-full md:w-[54%] bg-[#1A1D2B] p-7 sm:p-10 lg:p-12 flex flex-col justify-center relative overflow-hidden">
+        <div className="w-full md:w-[55%] bg-[#1A1D2B] px-6 py-7 sm:p-8 lg:p-11 flex flex-col justify-center relative overflow-hidden">
           <div
             className="absolute -bottom-10 -right-10 w-28 h-28 rounded-full pointer-events-none hidden sm:block opacity-80"
             style={{

@@ -349,7 +349,7 @@ function Navbar({ user }) {
   return (
     <nav className={navClass}>
       {/* LEFT SIDE */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent("toggle-sidebar"))}
@@ -369,12 +369,12 @@ function Navbar({ user }) {
 
       {/* RIGHT SIDE — Sized cleanly so 905px NEVER clips search bar */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-        {/* Search Bar */}
+        {/* Search Bar — responsive widths so 768px and 905px NEVER clip */}
         <div className="relative hidden md:block">
           <input
             type="text"
             placeholder="Search products or page..."
-            className={`${searchBg} rounded-full py-1.5 px-3.5 pl-9 focus:outline-none focus:ring-1 focus:ring-cyan-400 w-40 lg:w-56 xl:w-64 transition-all`}
+            className={`${searchBg} rounded-full py-1.5 px-3.5 pl-9 focus:outline-none focus:ring-1 focus:ring-cyan-400 w-36 md:w-44 lg:w-56 xl:w-64 transition-all`}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);

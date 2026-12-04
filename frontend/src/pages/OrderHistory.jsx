@@ -233,7 +233,7 @@ function OrderHistory() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-4 sm:gap-6">
                       {/* Order & Product Info */}
-                      <div className="flex items-center gap-4 min-w-0 sm:min-w-[240px] flex-1">
+                      <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full sm:w-auto sm:min-w-[220px] flex-1">
                         <div className="w-14 h-14 bg-[#030712] rounded-2xl border border-gray-800 flex items-center justify-center shrink-0 group-hover:border-cyan-500/30 transition-colors">
                           <ShoppingBag className="text-cyan-500/70" size={22} />
                         </div>
@@ -258,7 +258,7 @@ function OrderHistory() {
                       </div>
 
                       {/* Transaction ID */}
-                      <div className="flex flex-col min-w-[140px]">
+                      <div className="flex flex-col min-w-0">
                         <span className="text-[9px] text-gray-500 font-black uppercase tracking-widest">
                           Transaction ID
                         </span>
