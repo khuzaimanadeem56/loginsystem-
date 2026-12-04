@@ -274,6 +274,23 @@ export const loginUser = async (req, res) => {
 };
 
 // ==========================================
+// PUBLIC AUTH CONFIG (RUNTIME GOOGLE CLIENT ID)
+// ==========================================
+export const getAuthConfig = (req, res) => {
+  const googleClientId = (
+    process.env.GOOGLE_CLIENT_ID ||
+    process.env.VITE_GOOGLE_CLIENT_ID ||
+    ""
+  ).trim();
+
+  res.setHeader("Cache-Control", "public, max-age=300");
+  return res.status(200).json({
+    googleEnabled: Boolean(googleClientId),
+    googleClientId,
+  });
+};
+
+// ==========================================
 // GOOGLE OAUTH LOGIN / REGISTER
 // ==========================================
 export const googleAuth = async (req, res) => {
@@ -670,7 +687,7 @@ export const updateProfile = async (req, res) => {
       try {
         const existingUser = await User.findById(req.params.id);
         if (existingUser?.image && existingUser.image.includes("cloudinary.com")) {
-          deleteFromCloudinary(existingUser.image).catch(() => {});
+          deleteFromCloudinary(existingUser.image).catch(() => { });
         }
       } catch {
         // Non-fatal

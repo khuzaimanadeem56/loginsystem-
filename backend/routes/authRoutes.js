@@ -4,6 +4,7 @@ import { upload, handleUpload } from "../config/cloudinary.js";
 import {
   registerUser,
   loginUser,
+  getAuthConfig,
   googleAuth,
   forgotPassword,
   verifyResetToken,
@@ -19,6 +20,7 @@ import {
 
 const router = express.Router();
 
+router.get("/config", getAuthConfig);
 router.post("/register", registerUser);
 router.post("/login", loginUser);
 router.post("/google", googleAuth);

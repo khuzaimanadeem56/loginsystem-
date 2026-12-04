@@ -73,6 +73,8 @@ app.use(async (req, res, next) => {
     req.path.includes("/uploads") ||
     req.path === "/health" ||
     req.path === "/api/health" ||
+    req.path === "/auth/config" ||
+    req.path === "/api/auth/config" ||
     req.path === "/" ||
     req.path === "/api"
   ) {

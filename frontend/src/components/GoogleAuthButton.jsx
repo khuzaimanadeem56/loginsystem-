@@ -1,14 +1,39 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
 import { FcGoogle } from "react-icons/fc";
 import { Loader2 } from "lucide-react";
 import { getApiUrl } from "../config/api";
 
-const GOOGLE_CLIENT_ID = (
+const BUILD_GOOGLE_CLIENT_ID = (
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
   import.meta.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
   ""
 ).trim();
+
+let cachedRuntimeClientId = BUILD_GOOGLE_CLIENT_ID;
+let configRequestPromise = null;
+
+async function resolveGoogleClientId() {
+  if (cachedRuntimeClientId) return cachedRuntimeClientId;
+
+  if (!configRequestPromise) {
+    configRequestPromise = fetch(getApiUrl("/auth/config"))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const id = typeof data?.googleClientId === "string" ? data.googleClientId.trim() : "";
+        if (id) {
+          cachedRuntimeClientId = id;
+        }
+        return id;
+      })
+      .catch(() => "")
+      .finally(() => {
+        configRequestPromise = null;
+      });
+  }
+
+  return configRequestPromise;
+}
 
 function GoogleButtonInner({ mode = "signin", rememberMe = false, onSuccess, onError, disabled = false }) {
   const [loading, setLoading] = useState(false);
@@ -111,27 +136,67 @@ function GoogleButtonInner({ mode = "signin", rememberMe = false, onSuccess, onE
 
 export default function GoogleAuthButton(props) {
   const label = props.mode === "signup" ? "Sign up with Google" : "Sign in with Google";
+  const [clientId, setClientId] = useState(() => cachedRuntimeClientId);
+  const [configLoading, setConfigLoading] = useState(() => !cachedRuntimeClientId);
 
-  if (!GOOGLE_CLIENT_ID) {
+  useEffect(() => {
+    if (clientId) {
+      setConfigLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setConfigLoading(true);
+    resolveGoogleClientId().then((resolvedId) => {
+      if (cancelled) return;
+      if (resolvedId) {
+        setClientId(resolvedId);
+      }
+      setConfigLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clientId]);
+
+  if (!clientId) {
     return (
       <button
         type="button"
-        disabled={props.disabled}
-        onClick={() =>
+        disabled={props.disabled || configLoading}
+        onClick={async () => {
+          props.onError?.("");
+          setConfigLoading(true);
+          const resolvedId = await resolveGoogleClientId();
+          setConfigLoading(false);
+          if (resolvedId) {
+            setClientId(resolvedId);
+            return;
+          }
           props.onError?.(
-            "Google Sign-In is not configured yet. Please set VITE_GOOGLE_CLIENT_ID in your environment variables."
-          )
-        }
-        className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] text-slate-300 hover:text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60"
+            "Google Sign-In is not configured yet. Please set GOOGLE_CLIENT_ID or VITE_GOOGLE_CLIENT_ID in your environment variables."
+          );
+        }}
+        className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] text-slate-300 hover:text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        <FcGoogle size={18} />
-        <span>{label}</span>
+        {configLoading ? (
+          <>
+            <Loader2 size={16} className="animate-spin text-cyan-400" />
+            <span>Loading Google Sign-In...</span>
+          </>
+        ) : (
+          <>
+            <FcGoogle size={18} />
+            <span>{label}</span>
+          </>
+        )}
       </button>
     );
   }
 
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+    <GoogleOAuthProvider clientId={clientId}>
       <GoogleButtonInner {...props} />
     </GoogleOAuthProvider>
   );
