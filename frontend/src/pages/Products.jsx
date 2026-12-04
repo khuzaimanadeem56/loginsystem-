@@ -119,7 +119,7 @@ function Products() {
                 animate={{ opacity: 1, x: 0 }}
                 className="text-2xl sm:text-3xl font-black tracking-tighter text-white uppercase italic"
               >
-                Market <span className="text-cyan-500">Place</span>
+                Market<span className="text-cyan-500">place</span>
               </motion.h2>
               <p className="text-[10px] font-bold tracking-[0.35em] text-slate-500 uppercase mt-1 italic">
                 Premium Products in PKR ({filteredItems.length}{" "}
