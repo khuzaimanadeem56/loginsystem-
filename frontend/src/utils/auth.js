@@ -102,3 +102,26 @@ export function getAuthHeaders() {
   const token = getStoredToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
+
+// Strong password policy (matches backend authController.js)
+export function validatePasswordPolicy(password) {
+  if (!password || typeof password !== "string" || password.length < 8) {
+    return "Password must be at least 8 characters long.";
+  }
+  if (!/[A-Za-z]/.test(password)) {
+    return "Password must contain at least one letter (A-Z or a-z).";
+  }
+  if (!/[0-9]/.test(password)) {
+    return "Password must contain at least one number (0-9).";
+  }
+  return null;
+}
+
+export function getPasswordRequirements(password = "") {
+  return {
+    minLength: password.length >= 8,
+    hasLetter: /[A-Za-z]/.test(password),
+    hasNumber: /[0-9]/.test(password),
+  };
+}
+
