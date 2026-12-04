@@ -16,10 +16,8 @@ import { useState, useEffect } from "react";
 import { getImageUrl } from "../config/api";
 import { getStoredUser } from "../utils/auth";
 import DemoModeBanner from "../components/DemoModeBanner";
-import {
-  processDemoPayment,
-  getEffectiveUnitPrice,
-} from "../services/paymentService";
+import { processDemoPayment } from "../services/paymentService";
+import { formatPKR, getProductPricing } from "../utils/formatters";
 
 function Checkout() {
   const location = useLocation();
@@ -27,8 +25,8 @@ function Checkout() {
   const { product, quantity = 1 } = location.state || {};
 
   const [userData, setUserData] = useState({ name: "", email: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [address, setAddress] = useState("");
-  const [addressError, setAddressError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [copied, setCopied] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -98,26 +96,38 @@ function Checkout() {
     );
 
   const shippingFee = 250;
-  const originalPrice = Number(product.sale || product.price || 0);
-  const discount = Number(product.discount || 0);
-  const unitPrice = getEffectiveUnitPrice(product);
+  const { originalPrice, discountPercent: discount, salePrice: unitPrice } =
+    getProductPricing(product);
   const subtotal = unitPrice * quantity;
   const total = subtotal + shippingFee;
 
-  const openPaymentModal = (methodKey) => {
+  const validateFields = () => {
+    const errs = {};
+    if (!userData.name.trim()) errs.name = "Full name is required.";
+    if (!userData.email.trim()) errs.email = "Email address is required.";
     if (!address.trim() || address.trim().length < 5) {
-      setAddressError("Please enter your complete delivery address before selecting a payment method.");
+      errs.address = "Please enter your complete delivery address (at least 5 characters).";
+    }
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const openPaymentModal = (methodKey) => {
+    if (!validateFields()) {
+      const el = document.getElementById("checkout-address-input");
+      if (el && (!address.trim() || address.trim().length < 5)) {
+        el.focus();
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
       return;
     }
-    setAddressError("");
     setSubmitError("");
     setSelectedMethod({ ...paymentDetails[methodKey], type: methodKey });
     setShowModal(true);
   };
 
   const handleConfirmOrder = async () => {
-    if (!address.trim() || address.trim().length < 5) {
-      setAddressError("Please enter your delivery address.");
+    if (!validateFields()) {
       setShowModal(false);
       return;
     }
@@ -180,20 +190,46 @@ function Checkout() {
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                   <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-slate-500 ml-1 uppercase">Full Name</p>
+                    <p className="text-[10px] font-bold text-slate-400 ml-1 uppercase">
+                      Full Name <span className="text-rose-400">*</span>
+                    </p>
                     <input
-                      readOnly
                       value={userData.name}
-                      className="w-full bg-[#020617] border border-white/5 rounded-xl px-4 py-3 text-slate-400 outline-none text-sm"
+                      onChange={(e) => {
+                        setUserData((u) => ({ ...u, name: e.target.value }));
+                        if (fieldErrors.name) setFieldErrors((f) => ({ ...f, name: "" }));
+                      }}
+                      placeholder="Your Full Name"
+                      className={`w-full bg-[#020617] border rounded-xl px-4 py-3 text-white outline-none text-sm ${
+                        fieldErrors.name ? "border-rose-500" : "border-white/10 focus:border-cyan-500"
+                      }`}
                     />
+                    {fieldErrors.name && (
+                      <p className="text-xs text-rose-400 font-semibold flex items-center gap-1 mt-1">
+                        <AlertCircle size={12} /> {fieldErrors.name}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-slate-500 ml-1 uppercase">Email Address</p>
+                    <p className="text-[10px] font-bold text-slate-400 ml-1 uppercase">
+                      Email Address <span className="text-rose-400">*</span>
+                    </p>
                     <input
-                      readOnly
                       value={userData.email}
-                      className="w-full bg-[#020617] border border-white/5 rounded-xl px-4 py-3 text-slate-400 outline-none text-sm"
+                      onChange={(e) => {
+                        setUserData((u) => ({ ...u, email: e.target.value }));
+                        if (fieldErrors.email) setFieldErrors((f) => ({ ...f, email: "" }));
+                      }}
+                      placeholder="Your Email"
+                      className={`w-full bg-[#020617] border rounded-xl px-4 py-3 text-white outline-none text-sm ${
+                        fieldErrors.email ? "border-rose-500" : "border-white/10 focus:border-cyan-500"
+                      }`}
                     />
+                    {fieldErrors.email && (
+                      <p className="text-xs text-rose-400 font-semibold flex items-center gap-1 mt-1">
+                        <AlertCircle size={12} /> {fieldErrors.email}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-1">
@@ -203,28 +239,29 @@ function Checkout() {
                   <div className="relative">
                     <MapPin
                       className={`absolute left-4 top-3.5 ${
-                        addressError ? "text-rose-400" : "text-cyan-500"
+                        fieldErrors.address ? "text-rose-400" : "text-cyan-500"
                       }`}
                       size={18}
                     />
                     <input
+                      id="checkout-address-input"
                       value={address}
                       onChange={(e) => {
                         setAddress(e.target.value);
-                        if (addressError) setAddressError("");
+                        if (fieldErrors.address) setFieldErrors((f) => ({ ...f, address: "" }));
                       }}
                       className={`w-full bg-[#020617] border rounded-xl pl-12 pr-4 py-3.5 text-white outline-none transition-all placeholder:text-slate-600 text-sm ${
-                        addressError
+                        fieldErrors.address
                           ? "border-rose-500 ring-1 ring-rose-500/30"
                           : "border-white/10 focus:border-cyan-500"
                       }`}
                       placeholder="Enter your complete delivery address (House #, Street, City)"
                     />
                   </div>
-                  {addressError && (
+                  {fieldErrors.address && (
                     <p className="mt-1.5 text-xs text-rose-400 font-semibold flex items-center gap-1.5">
                       <AlertCircle size={13} className="shrink-0" />
-                      <span>{addressError}</span>
+                      <span>{fieldErrors.address}</span>
                     </p>
                   )}
                 </div>
@@ -285,11 +322,11 @@ function Checkout() {
                       {product.name}
                     </p>
                     <p className="text-xs text-cyan-400 font-bold mt-1">
-                      Qty: {quantity} × Rs {unitPrice.toLocaleString()}
+                      Qty: {quantity} × {formatPKR(unitPrice)}
                     </p>
                     {discount > 0 && (
                       <p className="text-[10px] text-slate-500 line-through">
-                        Original: Rs {originalPrice.toLocaleString()} (-{discount}%)
+                        Original: {formatPKR(originalPrice)} (-{discount}%)
                       </p>
                     )}
                   </div>
@@ -298,11 +335,11 @@ function Checkout() {
                 <div className="space-y-3 pt-4 border-t border-white/5">
                   <div className="flex justify-between text-xs font-bold text-slate-400 uppercase">
                     <span>Subtotal</span>
-                    <span className="text-white">Rs {subtotal.toLocaleString()}</span>
+                    <span className="text-white">{formatPKR(subtotal)}</span>
                   </div>
                   <div className="flex justify-between text-xs font-bold text-slate-400 uppercase">
                     <span>Shipping</span>
-                    <span className="text-white">Rs {shippingFee.toLocaleString()}</span>
+                    <span className="text-white">{formatPKR(shippingFee)}</span>
                   </div>
                   <div className="pt-6 mt-4 border-t border-white/10">
                     <p className="text-[10px] font-black text-amber-400 uppercase tracking-widest mb-1">
@@ -310,7 +347,7 @@ function Checkout() {
                     </p>
                     <div className="flex justify-between items-end">
                       <p className="text-3xl sm:text-4xl font-black text-white tracking-tighter">
-                        Rs {total.toLocaleString()}
+                        {formatPKR(total)}
                       </p>
                       <CreditCard className="text-slate-700 mb-1" size={28} />
                     </div>
@@ -360,7 +397,7 @@ function Checkout() {
                     {selectedMethod.title}
                   </h3>
                   <p className="text-[10px] text-cyan-400 font-bold uppercase tracking-widest mt-1">
-                    Demo Payable: Rs {total.toLocaleString()}
+                    Demo Payable: {formatPKR(total)}
                   </p>
                 </div>
               </div>

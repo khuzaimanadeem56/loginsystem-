@@ -22,8 +22,8 @@ import { getStoredUser } from "../utils/auth";
 import {
   DEMO_PAYMENT_METHODS,
   processDemoPayment,
-  getEffectiveUnitPrice,
 } from "../services/paymentService";
+import { formatPKR, getProductPricing } from "../utils/formatters";
 
 function Cart() {
   const [cart, setCart] = useState([]);
@@ -67,7 +67,7 @@ function Cart() {
 
   const shippingFee = 250;
   const subtotal = cart.reduce(
-    (s, it) => s + getEffectiveUnitPrice(it) * (it.quantity || 1),
+    (s, it) => s + getProductPricing(it).salePrice * (it.quantity || 1),
     0
   );
   const total = subtotal + (cart.length ? shippingFee : 0);
@@ -80,6 +80,11 @@ function Cart() {
     }
     if (!address.trim() || address.trim().length < 5) {
       setAddressError("Please enter your complete delivery address (at least 5 characters).");
+      const inputEl = document.getElementById("cart-delivery-address");
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
       return;
     }
     setAddressError("");
@@ -161,9 +166,8 @@ function Cart() {
                   </div>
                 ) : (
                   cart.map((it) => {
-                    const orig = Number(it.originalPrice ?? it.sale ?? it.price ?? 0) || 0;
-                    const disc = Number(it.discount || 0) || 0;
-                    const unit = getEffectiveUnitPrice(it);
+                    const { originalPrice: orig, discountPercent: disc, salePrice: unit } =
+                      getProductPricing(it);
                     const qtyCount = it.quantity || 1;
 
                     return (
@@ -187,12 +191,12 @@ function Cart() {
                           <h3 className="text-white font-bold text-lg truncate">{it.name}</h3>
                           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                             <p className="text-cyan-400 font-mono text-sm font-bold">
-                              Rs {unit.toLocaleString()}
+                              {formatPKR(unit)}
                             </p>
                             {disc > 0 && (
                               <>
                                 <span className="text-xs text-slate-500 line-through">
-                                  Rs {orig.toLocaleString()}
+                                  {formatPKR(orig)}
                                 </span>
                                 <span className="text-[10px] font-black bg-rose-500/15 text-rose-400 px-2 py-0.5 rounded-md">
                                   -{disc}% OFF
@@ -233,7 +237,7 @@ function Cart() {
                         <div className="text-right sm:block w-full sm:w-auto flex justify-between items-center sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-white/5">
                           <span className="text-xs text-gray-500 sm:hidden">Item Total:</span>
                           <div className="text-white font-black text-lg sm:text-xl">
-                            Rs {(unit * qtyCount).toLocaleString()}
+                            {formatPKR(unit * qtyCount)}
                           </div>
                         </div>
                       </motion.div>
@@ -255,11 +259,11 @@ function Cart() {
                     <div className="space-y-4 mb-6">
                       <div className="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Subtotal</span>
-                        <span className="text-white">Rs {subtotal.toLocaleString()}</span>
+                        <span className="text-white">{formatPKR(subtotal)}</span>
                       </div>
                       <div className="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Shipping Fee</span>
-                        <span className="text-white font-mono">+ Rs {shippingFee.toLocaleString()}</span>
+                        <span className="text-white font-mono">+ {formatPKR(shippingFee)}</span>
                       </div>
                       <div className="h-px bg-gradient-to-r from-transparent via-gray-800 to-transparent my-4" />
                       <div className="flex justify-between items-end">
@@ -267,7 +271,7 @@ function Cart() {
                           Grand Total
                         </span>
                         <span className="text-2xl font-black text-cyan-400 tracking-tighter">
-                          Rs {total.toLocaleString()}
+                          {formatPKR(total)}
                         </span>
                       </div>
                     </div>
@@ -285,6 +289,7 @@ function Cart() {
                             size={18}
                           />
                           <input
+                            id="cart-delivery-address"
                             value={address}
                             onChange={(e) => {
                               setAddress(e.target.value);
@@ -427,7 +432,7 @@ function Cart() {
                       onClick={() => handleDemoCheckout("card")}
                       className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-widest text-xs transition-all shadow-lg cursor-pointer disabled:opacity-60"
                     >
-                      {loading ? "Placing Demo Order..." : `Place Demo Order — Rs ${total.toLocaleString()}`}
+                      {loading ? "Placing Demo Order..." : `Place Demo Order — ${formatPKR(total)}`}
                     </button>
                   </motion.div>
                 )}
@@ -445,7 +450,7 @@ function Cart() {
                       </div>
                       <p className="text-xs text-gray-300 leading-relaxed">
                         <strong className="text-amber-300">Simulated {selectedMethodObj?.label}:</strong>{" "}
-                        Demo total is <strong>Rs {total.toLocaleString()}</strong>. Reference account:{" "}
+                        Demo total is <strong>{formatPKR(total)}</strong>. Reference account:{" "}
                         <span className="font-mono text-cyan-300">{selectedMethodObj?.account}</span>.
                         You may enter any test TID or leave it blank to auto-generate a demo reference.
                       </p>

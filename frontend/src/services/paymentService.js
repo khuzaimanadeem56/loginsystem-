@@ -13,6 +13,7 @@
  */
 
 import { getApiUrl } from "../config/api";
+import { getProductPricing } from "../utils/formatters";
 
 export const PAYMENT_MODE = (
   import.meta.env.VITE_PAYMENT_MODE || "demo"
@@ -102,15 +103,10 @@ export function isDemoOrder(order) {
 }
 
 /**
- * Calculates effective unit price using product's sale price and discount percentage.
+ * Calculates effective unit price using the single shared pricing helper.
  */
 export function getEffectiveUnitPrice(item) {
-  const basePrice = Number(item?.originalPrice ?? item?.sale ?? item?.price ?? 0) || 0;
-  const discount = Number(item?.discount ?? 0) || 0;
-  if (discount > 0 && discount <= 100) {
-    return Math.round(basePrice * (1 - discount / 100));
-  }
-  return basePrice;
+  return getProductPricing(item).salePrice;
 }
 
 /**

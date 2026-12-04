@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Package, Plus, Search, Image as ImageIcon, X, Edit, Trash2, Minus } from "lucide-react";
 import { API_URL as API, getImageUrl } from "../config/api";
 import { getStoredUser, isAdminUser } from "../utils/auth";
+import { formatPKR, getProductPricing } from "../utils/formatters";
 
 function AddInventory() {
   const [showModal, setShowModal] = useState(false);
@@ -229,20 +230,23 @@ function AddInventory() {
                     <div className="h-full w-full flex items-center justify-center text-gray-700 font-bold uppercase">No Image</div>
                   )}
                   {(() => {
-                    const s = Number(it.sale) || 0;
-                    const d = Number(it.discount) || 0;
-                    const discounted = Math.round(s * (1 - d / 100));
+                    const { originalPrice, salePrice, discountPercent, hasDiscount } =
+                      getProductPricing(it);
                     return (
                       <>
-                        {d > 0 && (
-                          <div className="absolute top-4 left-4 bg-rose-600 text-white text-[11px] font-black px-2 py-1 rounded-lg shadow-md uppercase">
-                            -{d}% OFF
+                        {hasDiscount && (
+                          <div className="absolute top-3 left-3 bg-rose-600 text-white text-[11px] font-black px-2 py-1 rounded-lg shadow-md uppercase">
+                            -{discountPercent}% OFF
                           </div>
                         )}
 
-                        <div className="absolute top-4 right-4 bg-cyan-600 text-white text-[11px] font-black px-3 py-1.5 rounded-lg shadow-lg uppercase flex flex-col items-end">
-                          <span className="text-sm">Rs. {d > 0 ? discounted : s}</span>
-                          {d > 0 && <span className="text-[12px] text-white/60 line-through mt-0">Rs. {s}</span>}
+                        <div className="absolute top-3 right-3 bg-cyan-600 text-white text-[11px] font-black px-3 py-1.5 rounded-lg shadow-lg flex flex-col items-end">
+                          <span className="text-sm">{formatPKR(salePrice)}</span>
+                          {hasDiscount && (
+                            <span className="text-[11px] text-white/70 line-through">
+                              {formatPKR(originalPrice)}
+                            </span>
+                          )}
                         </div>
                       </>
                     );

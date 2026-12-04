@@ -3,6 +3,7 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import { API_URL as API } from "../config/api";
 import { getStoredUser } from "../utils/auth";
+import { formatDateTimePK } from "../utils/formatters";
 
 function AdminHelp() {
   const [threads, setThreads] = useState([]);
@@ -86,7 +87,7 @@ function AdminHelp() {
                 ) : (
                   messages.map(m => (
                     <div key={m._id} className={`p-3 rounded-xl max-w-[85%] ${m.from === 'admin' ? 'bg-cyan-600/20 border border-cyan-500/20 ml-auto' : 'bg-white/5 border border-white/5'}`}>
-                      <div className="text-[10px] text-gray-400 font-semibold">{m.userName} • {new Date(m.createdAt).toLocaleString()}</div>
+                      <div className="text-[10px] text-gray-400 font-semibold">{m.userName} • {formatDateTimePK(m.createdAt)}</div>
                       <div className="mt-1 text-xs leading-relaxed text-slate-200">{m.message}</div>
                     </div>
                   ))

@@ -6,6 +6,7 @@ import { Search, ShoppingCart, Minus, Plus, Tag } from "lucide-react";
 import { motion } from "framer-motion";
 import { API_URL as API, getImageUrl } from "../config/api";
 import { getStoredUser } from "../utils/auth";
+import { formatPKR, getProductPricing } from "../utils/formatters";
 
 function Products() {
   const [items, setItems] = useState([]);
@@ -24,13 +25,23 @@ function Products() {
 
   const handleBuyNow = (product) => {
     const selectedQty = qty[product._id] || 1;
-    // Add to cart stored in localStorage
+    const { originalPrice, salePrice, discountPercent } = getProductPricing(product);
+    // Add to cart stored in localStorage with consistent originalPrice & salePrice
     const existing = JSON.parse(localStorage.getItem("cart")) || [];
     const foundIndex = existing.findIndex(i => i._id === product._id);
     if (foundIndex >= 0) {
       existing[foundIndex].quantity = (existing[foundIndex].quantity || 0) + selectedQty;
+      existing[foundIndex].originalPrice = originalPrice;
+      existing[foundIndex].salePrice = salePrice;
+      existing[foundIndex].discount = discountPercent;
     } else {
-      existing.push({ ...product, quantity: selectedQty });
+      existing.push({
+        ...product,
+        originalPrice,
+        salePrice,
+        discount: discountPercent,
+        quantity: selectedQty,
+      });
     }
     localStorage.setItem("cart", JSON.stringify(existing));
     navigate("/cart");
@@ -100,22 +111,25 @@ function Products() {
                       <div className="h-full w-full flex items-center justify-center text-gray-700 font-bold uppercase tracking-widest text-[10px]">Image Unavailable</div>
                     )}
                     
-                    {/* Price Badge - CHANGED TO RS. */}
+                    {/* Price Badge */}
                     {(() => {
-                      const s = Number(it.sale) || 0;
-                      const d = Number(it.discount) || 0;
-                      const discounted = Math.round(s * (1 - d / 100));
+                      const { originalPrice, salePrice, discountPercent, hasDiscount } =
+                        getProductPricing(it);
                       return (
                         <>
-                          {d > 0 && (
-                            <div className="absolute top-4 left-4 bg-rose-600 text-white text-[11px] font-black px-2 py-1 rounded-lg shadow-md uppercase">
-                              -{d}% OFF
+                          {hasDiscount && (
+                            <div className="absolute top-3 left-3 bg-rose-600 text-white text-[11px] font-black px-2 py-1 rounded-lg shadow-md uppercase">
+                              -{discountPercent}% OFF
                             </div>
                           )}
 
-                          <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md border border-white/10 text-cyan-400 text-[11px] font-black px-4 py-2 rounded-xl shadow-2xl flex flex-col items-end">
-                            <div className="text-sm">RS. {d > 0 ? discounted : s}</div>
-                            {d > 0 && <div className="text-[12px] text-white/60 line-through mt-0">RS. {s}</div>}
+                          <div className="absolute top-3 right-3 bg-black/70 backdrop-blur-md border border-white/10 text-cyan-400 text-[11px] font-black px-3 py-1.5 rounded-xl shadow-2xl flex flex-col items-end">
+                            <div className="text-sm">{formatPKR(salePrice)}</div>
+                            {hasDiscount && (
+                              <div className="text-[11px] text-white/60 line-through">
+                                {formatPKR(originalPrice)}
+                              </div>
+                            )}
                           </div>
                         </>
                       );

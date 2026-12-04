@@ -16,6 +16,7 @@ import {
   isDemoOrder,
   getEffectiveUnitPrice,
 } from "../services/paymentService";
+import { formatPKR, formatDatePK } from "../utils/formatters";
 
 function Success() {
   const { state } = useLocation();
@@ -127,16 +128,11 @@ function Success() {
       doc.setFont("helvetica", "bold");
       doc.text("ORDER INFORMATION", 20, infoStartY);
 
-      const now = payload.date ? new Date(payload.date) : new Date();
-      const dd = String(now.getDate()).padStart(2, "0");
-      const mm = String(now.getMonth() + 1).padStart(2, "0");
-      const yyyy = now.getFullYear();
-
       doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(80, 80, 80);
       doc.text(`Order ID: ${payload.orderNumber || "DEMO-ORDER"}`, 20, infoStartY + 9);
-      doc.text(`Date: ${dd}/${mm}/${yyyy}`, 20, infoStartY + 16);
+      doc.text(`Date: ${formatDatePK(payload.date || new Date())}`, 20, infoStartY + 16);
       doc.text(`Transaction Ref: ${payload.transactionId || "N/A"}`, 20, infoStartY + 23);
       doc.text(
         `Payment Method: ${String(payload.paymentMethod || "Demo").toUpperCase()}`,
@@ -170,8 +166,8 @@ function Success() {
 
         doc.text(String(item.name || "Product").substring(0, 38), 25, y);
         doc.text(String(itemQty), 120, y);
-        doc.text(`Rs ${itemPrice.toLocaleString()}`, 140, y);
-        doc.text(`Rs ${itemTotal.toLocaleString()}`, 170, y);
+        doc.text(formatPKR(itemPrice), 140, y);
+        doc.text(formatPKR(itemTotal), 170, y);
 
         doc.setDrawColor(235, 235, 235);
         doc.line(20, y + 2, 190, y + 2);
@@ -188,7 +184,7 @@ function Success() {
         doc.setFontSize(10);
         doc.setTextColor(80, 80, 80);
         doc.text(
-          `Shipping Fee: Rs ${Number(payload.shippingFee).toLocaleString()}`,
+          `Shipping Fee: ${formatPKR(payload.shippingFee)}`,
           120,
           y + 4
         );
@@ -199,7 +195,7 @@ function Success() {
       doc.setFont("helvetica", "bold");
       doc.setTextColor(6, 182, 212);
       doc.text(
-        `GRAND TOTAL: Rs ${Number(payload.total || 0).toLocaleString()}`,
+        `GRAND TOTAL: ${formatPKR(payload.total || 0)}`,
         110,
         y + 10
       );
@@ -308,7 +304,7 @@ function Success() {
               Demo Total Amount
             </span>
             <span className="text-white font-black text-lg">
-              Rs {Number(payload.total || 0).toLocaleString()}
+              {formatPKR(payload.total || 0)}
             </span>
           </div>
 
