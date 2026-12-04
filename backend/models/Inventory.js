@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 const inventorySchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
+    category: { type: String, default: "Accessories", trim: true },
     description: { type: String },
     image: { type: String },
     sale: { type: Number, default: 0 },

@@ -16,11 +16,17 @@ router.post('/create-checkout-session', async (req, res) => {
     const Stripe = (await import('stripe')).default;
     const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
+    const getUnitPrice = (it) => {
+      const base = Number(it.originalPrice ?? it.sale ?? it.price ?? 0) || 0;
+      const disc = Number(it.discount || 0) || 0;
+      return disc > 0 && disc <= 100 ? Math.round(base * (1 - disc / 100)) : base;
+    };
+
     const line_items = (items || []).map((it) => ({
       price_data: {
         currency: 'pkr',
         product_data: { name: it.name },
-        unit_amount: Math.round((Number(it.sale || it.price || 0) || 0) * 100)
+        unit_amount: Math.round(getUnitPrice(it) * 100)
       },
       quantity: it.quantity || 1
     }));
@@ -48,7 +54,7 @@ router.post('/create-checkout-session', async (req, res) => {
           productName: it.name || 'Product',
           productId: it._id || null,
           quantity: it.quantity || 1,
-          totalAmount: ((Number(it.sale || it.price || 0) * (it.quantity || 1)) + (i === 0 ? shippingFee : 0)),
+          totalAmount: ((getUnitPrice(it) * (it.quantity || 1)) + (i === 0 ? shippingFee : 0)),
           paymentMethod: 'Stripe',
           transactionId: session.id, // use session id as temporary transaction identifier
           address: address || '',

@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -8,67 +8,72 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { FcGoogle } from "react-icons/fc";
-import { API_URL, getApiUrl } from "../config/api";
-
-// Safe API URL resolution fallback
-const resolvedApiUrl =
-  (typeof API_URL !== "undefined" && API_URL) ||
-  import.meta.env.VITE_API_URL ||
-  import.meta.env.NEXT_PUBLIC_API_URL ||
-  (import.meta.env.PROD ? "/api" : "http://localhost:5000");
+import { getApiUrl } from "../config/api";
+import { saveSession, isAdminUser } from "../utils/auth";
+import GoogleAuthButton from "../components/GoogleAuthButton";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  // Default UNCHECKED: checked = persistent localStorage (30d), unchecked = sessionStorage (cleared on browser close)
+  const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
 
+  const completeSignIn = (data) => {
+    const loggedUser = {
+      ...data.user,
+      role: isAdminUser(data.user) ? "admin" : data.user?.role || "user",
+    };
+    saveSession({
+      user: loggedUser,
+      token: data.token,
+      remember: rememberMe,
+    });
+    setSuccess(true);
+    setTimeout(() => {
+      loggedUser.role === "admin"
+        ? navigate("/admin/dashboard", { replace: true })
+        : navigate("/dashboard", { replace: true });
+    }, 1200);
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
-    setLoading(true);
 
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      const endpoint =
-        typeof getApiUrl === "function"
-          ? getApiUrl("/auth/login")
-          : `${resolvedApiUrl}/auth/login`;
+      const endpoint = getApiUrl("/auth/login");
 
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: trimmedEmail, password, rememberMe }),
       });
 
       let data = null;
       try {
         data = await res.json();
-      } catch (parseErr) {
+      } catch {
         data = { message: `Server error (${res.status})` };
       }
 
-      if (res.ok && data) {
-        if (data.token) {
-          localStorage.setItem("token", data.token);
-        }
-        const loggedUser = {
-          ...data.user,
-          role: data.user?.email === "khuzi56@gmail.com" ? "admin" : "user",
-        };
-        localStorage.setItem("user", JSON.stringify(loggedUser));
-        setSuccess(true);
-        setTimeout(() => {
-          loggedUser.role === "admin"
-            ? navigate("/admin/dashboard")
-            : navigate("/dashboard");
-        }, 1400);
+      if (res.ok && data?.user) {
+        completeSignIn(data);
       } else {
-        setError(data?.message || "Invalid credentials. Please verify your email and password.");
+        setError(
+          data?.message || "Invalid credentials. Please verify your email and password."
+        );
       }
     } catch (err) {
       console.error("Login request error:", err);
@@ -83,12 +88,14 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#0F111A] p-4 sm:p-6 md:p-8 relative overflow-hidden font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="min-h-screen w-full max-w-full flex flex-col items-center justify-center bg-[#0F111A] px-3 py-5 sm:p-6 lg:p-8 relative overflow-x-clip font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
 
-      {/* Background ambient glow blobs */}
-      <div className="absolute -top-40 -left-40 w-[480px] h-[480px] bg-cyan-500/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-[480px] h-[480px] bg-cyan-600/8 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-cyan-900/10 rounded-full blur-[100px] pointer-events-none" />
+      {/* Background ambient glow blobs safely clipped inside fixed viewport layer */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute -top-40 -left-40 w-[380px] h-[380px] bg-cyan-500/10 rounded-full blur-[120px]" />
+        <div className="absolute -bottom-40 -right-40 w-[380px] h-[380px] bg-cyan-600/8 rounded-full blur-[140px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[280px] bg-cyan-900/10 rounded-full blur-[100px]" />
+      </div>
 
       {/* Success Modal Overlay */}
       <AnimatePresence>
@@ -116,7 +123,7 @@ function Login() {
                 <motion.div
                   initial={{ width: "0%" }}
                   animate={{ width: "100%" }}
-                  transition={{ duration: 1.3, ease: "easeInOut" }}
+                  transition={{ duration: 1.1, ease: "easeInOut" }}
                   className="h-full bg-gradient-to-r from-cyan-400 to-cyan-600"
                 />
               </div>
@@ -127,22 +134,17 @@ function Login() {
 
       {/* Main Split Card */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
-        className="w-full max-w-[940px] bg-[#1A1D2B] border border-white/5 rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_30px_80px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col md:flex-row relative z-10 my-auto"
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="w-full max-w-[900px] bg-[#1A1D2B] border border-white/5 rounded-3xl sm:rounded-[2.25rem] shadow-[0_30px_80px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col md:flex-row relative z-10 my-auto"
       >
-        {/* ======================================================== */}
-        {/* LEFT PANEL — Cyan 3D Spheres + Welcome Hero              */}
-        {/* ======================================================== */}
-        <div className="w-full md:w-[46%] bg-gradient-to-br from-[#0a1628] via-[#0c1f3a] to-[#071221] p-7 sm:p-10 lg:p-12 text-white relative overflow-hidden flex flex-col justify-between min-h-[220px] md:min-h-[560px]">
-
-          {/* Cyan glow halo top-right */}
+        {/* LEFT PANEL — Cyan 3D Spheres + Welcome Hero */}
+        <div className="w-full md:w-[45%] bg-gradient-to-br from-[#0a1628] via-[#0c1f3a] to-[#071221] px-6 py-7 sm:p-8 lg:p-11 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px] md:min-h-[480px] lg:min-h-[540px]">
           <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-cyan-500/15 blur-[80px] pointer-events-none" />
-          {/* Cyan glow bottom */}
           <div className="absolute bottom-0 left-0 w-56 h-56 rounded-full bg-cyan-600/10 blur-[70px] pointer-events-none" />
 
-          {/* 3D Cyan Sphere 1 — Bottom Left (large) */}
+          {/* 3D Cyan Sphere 1 */}
           <div
             className="absolute -bottom-14 -left-12 w-48 h-48 sm:w-56 sm:h-56 rounded-full pointer-events-none"
             style={{
@@ -153,7 +155,7 @@ function Login() {
             }}
           />
 
-          {/* 3D Cyan Sphere 2 — Bottom Right (medium, bleeds into right panel) */}
+          {/* 3D Cyan Sphere 2 */}
           <div
             className="absolute -bottom-6 -right-10 md:-right-14 w-36 h-36 sm:w-44 sm:h-44 rounded-full z-20 pointer-events-none"
             style={{
@@ -165,31 +167,26 @@ function Login() {
           />
 
           {/* Top Brand / Welcome text */}
-          <div className="relative z-10 pt-2 sm:pt-4">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-widest uppercase text-white drop-shadow leading-tight italic">
+          <div className="relative z-10 pt-2 sm:pt-3">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-wider uppercase text-white drop-shadow leading-[1.2] italic pr-2">
               Welcome
             </h1>
             <p className="text-[11px] sm:text-xs font-bold tracking-[0.26em] text-cyan-400 uppercase mt-2">
-              Georgia Lottery Portal
+              Khuzi Xcessories
             </p>
             <p className="text-xs text-slate-400 leading-relaxed mt-4 max-w-[260px] hidden sm:block">
               Experience seamless management, real-time sync, and secured authentication in one unified portal.
             </p>
           </div>
 
-          {/* Bottom status badge */}
           <div className="relative z-10 mt-6 md:mt-0 flex items-center gap-2 text-[11px] text-cyan-300/70 font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>Secure Cloud Access</span>
           </div>
         </div>
 
-        {/* ======================================================== */}
-        {/* RIGHT PANEL — Dark Card Login Form                       */}
-        {/* ======================================================== */}
-        <div className="w-full md:w-[54%] bg-[#1A1D2B] p-7 sm:p-10 lg:p-12 flex flex-col justify-center relative overflow-hidden">
-
-          {/* Subtle cyan sphere peeking in from bottom-right corner */}
+        {/* RIGHT PANEL — Dark Card Login Form */}
+        <div className="w-full md:w-[55%] bg-[#1A1D2B] px-6 py-7 sm:p-8 lg:p-11 flex flex-col justify-center relative overflow-hidden">
           <div
             className="absolute -bottom-10 -right-10 w-28 h-28 rounded-full pointer-events-none hidden sm:block opacity-80"
             style={{
@@ -201,13 +198,11 @@ function Login() {
           />
 
           <div className="relative z-10 max-w-[360px] w-full mx-auto">
-
-            {/* Header */}
             <div className="mb-6">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                 Sign in
               </h2>
-              <p className="text-xs text-slate-500 mt-1.5">
+              <p className="text-xs text-slate-400 mt-1.5">
                 Enter your registered details to access your account.
               </p>
             </div>
@@ -219,17 +214,16 @@ function Login() {
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
-                  className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2 font-medium"
+                  className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2 font-medium leading-relaxed"
                 >
-                  <AlertCircle size={15} className="shrink-0" />
-                  <span className="truncate">{error}</span>
+                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-rose-400" />
+                  <span>{error}</span>
                 </motion.div>
               )}
             </AnimatePresence>
 
             {/* Form */}
             <form onSubmit={handleLogin} className="space-y-4">
-
               {/* Email Input */}
               <div className="group relative flex items-center rounded-xl bg-slate-950/60 border border-white/10 hover:border-white/20 focus-within:border-cyan-500/60 focus-within:bg-slate-950/80 focus-within:ring-1 focus-within:ring-cyan-500/20 transition-all">
                 <div className="pl-3.5 pr-2 text-slate-500 group-focus-within:text-cyan-400 flex items-center justify-center transition-colors">
@@ -241,7 +235,7 @@ function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email Address"
                   required
-                  className="w-full py-3 pr-3.5 bg-transparent text-white text-xs sm:text-sm placeholder-slate-600 outline-none font-medium"
+                  className="w-full py-3 pr-3.5 bg-transparent text-white text-xs sm:text-sm placeholder-slate-500 outline-none font-medium"
                 />
               </div>
 
@@ -256,7 +250,7 @@ function Login() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
                   required
-                  className="w-full py-3 pr-16 bg-transparent text-white text-xs sm:text-sm placeholder-slate-600 outline-none font-medium"
+                  className="w-full py-3 pr-16 bg-transparent text-white text-xs sm:text-sm placeholder-slate-500 outline-none font-medium"
                 />
                 <button
                   type="button"
@@ -268,8 +262,8 @@ function Login() {
               </div>
 
               {/* Remember Me & Forgot Password Row */}
-              <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-500 hover:text-slate-300 transition-colors">
+              <div className="flex items-center justify-between pt-1 gap-2">
+                <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-400 hover:text-slate-200 transition-colors">
                   <input
                     type="checkbox"
                     checked={rememberMe}
@@ -278,16 +272,12 @@ function Login() {
                   />
                   <span>Remember me</span>
                 </label>
-                <a
-                  href="#forgot"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    alert("Please contact your administrator at khuzi56@gmail.com to reset credentials.");
-                  }}
+                <Link
+                  to="/forgot-password"
                   className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
                 >
                   Forgot Password?
-                </a>
+                </Link>
               </div>
 
               {/* Primary Sign In Button */}
@@ -309,24 +299,23 @@ function Login() {
 
             {/* Divider */}
             <div className="relative flex items-center justify-center my-5">
-              <div className="border-t border-white/8 w-full" />
-              <span className="bg-[#1A1D2B] px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-600 absolute">
+              <div className="border-t border-white/10 w-full" />
+              <span className="bg-[#1A1D2B] px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500 absolute">
                 Or
               </span>
             </div>
 
-            {/* Secondary — Sign in with other */}
-            <button
-              type="button"
-              onClick={() => alert("Google SSO is configured in production environment.")}
-              className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] text-slate-300 hover:text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer active:scale-[0.98]"
-            >
-              <FcGoogle size={18} />
-              <span>Sign in with other</span>
-            </button>
+            {/* Real Google OAuth Sign In Button */}
+            <GoogleAuthButton
+              mode="signin"
+              rememberMe={rememberMe}
+              disabled={loading}
+              onSuccess={completeSignIn}
+              onError={setError}
+            />
 
             {/* Footer Nav */}
-            <div className="mt-5 text-center text-xs text-slate-600">
+            <div className="mt-5 text-center text-xs text-slate-400">
               Don&apos;t have an account?{" "}
               <Link
                 to="/register"

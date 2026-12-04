@@ -16,13 +16,14 @@ import {
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { LoadingContext } from '../contexts/LoadingContext';
+import { getStoredUser, isAdminUser, clearSession } from '../utils/auth';
 
 function Sidebar() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem("user"));
-  const isAdmin = user?.email === "khuzi56@gmail.com";
+  const user = getStoredUser();
+  const isAdmin = isAdminUser(user);
   const { setLoading } = useContext(LoadingContext);
 
   // Listen for mobile sidebar toggle from Navbar
@@ -46,8 +47,11 @@ function Sidebar() {
 
   const logout = () => {
     setIsMobileOpen(false);
-    localStorage.removeItem("user");
-    navigate("/");
+    clearSession();
+    navigate("/login", { replace: true });
+    try {
+      window.history.replaceState(null, "", "/login");
+    } catch {}
   };
 
   const isActive = (path) =>
@@ -245,8 +249,8 @@ function Sidebar() {
 
   return (
     <>
-      {/* 1. DESKTOP PERMANENT SIDEBAR */}
-      <aside className="hidden md:flex w-60 bg-[#020617] border-r border-white/5 h-screen flex-col font-sans transition-all flex-shrink-0">
+      {/* 1. DESKTOP PERMANENT SIDEBAR (narrower on 768px-1023px so 905px has generous breathing room) */}
+      <aside className="hidden md:flex md:w-52 lg:w-60 bg-[#020617] border-r border-white/5 h-screen flex-col font-sans transition-all flex-shrink-0">
         {renderNavContent(false)}
       </aside>
 

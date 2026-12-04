@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Prevent horizontal scrollbars at every viewport width without breaking sticky positioning */
+html, body, #root {
+	max-width: 100%;
+	overflow-x: clip;
+}
+
 /* Light theme overrides when `light-theme` class is present on <html> */
 html.light-theme {
 	--bg-color: #f8fafc;
@@ -41,7 +47,7 @@ html.light-theme body {
 }
 
 /* Make sure primary surfaces and cards are clearly visible */
-html.light-theme .bg-[#111827], html.light-theme .bg-[#0f172a], html.light-theme .bg-[#0a192f], html.light-theme .bg-[#112240] {
+html.light-theme [class*="bg-[#111827]"], html.light-theme [class*="bg-[#0f172a]"], html.light-theme [class*="bg-[#0a192f]"], html.light-theme [class*="bg-[#112240]"] {
 	background-color: var(--surface) !important;
 }
 
@@ -101,7 +107,7 @@ html.light-theme [class*="border-gray-800"] { border-color: #e5e7eb !important; 
 html.light-theme [class*="border-white/10"] { border-color: rgba(15,23,42,0.06) !important; }
 
 /* Card/surface overrides */
-html.light-theme .rounded-3xl, html.light-theme .rounded-[2rem], html.light-theme .rounded-[2.5rem] {
+html.light-theme .rounded-3xl, html.light-theme [class*="rounded-[2rem]"], html.light-theme [class*="rounded-[2.5rem]"] {
 	background-color: #ffffff !important;
 }
 
@@ -183,7 +189,7 @@ html.light-theme [class*="border-gray-800"] { border-color: var(--divider) !impo
 html.light-theme [class*="border-gray-800/"] { border-color: var(--divider) !important; }
 
 /* Cards, modals and elevated surfaces */
-html.light-theme .rounded-[2.5rem], html.light-theme .rounded-3xl, html.light-theme .rounded-[2rem] {
+html.light-theme [class*="rounded-[2.5rem]"], html.light-theme .rounded-3xl, html.light-theme [class*="rounded-[2rem]"] {
 	background: linear-gradient(180deg, var(--surface), var(--surface-2)) !important;
 }
 
