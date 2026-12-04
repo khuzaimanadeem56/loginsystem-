@@ -20,6 +20,7 @@ import OrderHistory from "./pages/OrderHistory";
 import AdminOrders from "./pages/AdminOrders";
 import AdminHelp from "./pages/AdminHelp";
 import Cart from "./pages/Cart";
+import Settings from "./pages/Settings";
 import Success from "./pages/Success";
 import Cancel from "./pages/Cancel";
 
@@ -119,6 +120,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <OrderHistory />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <Settings />
               </ProtectedRoute>
             }
           />
