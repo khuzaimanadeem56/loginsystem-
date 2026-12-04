@@ -3,23 +3,51 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import { ShoppingCart, CreditCard, X, Trash2, Plus, Minus, MapPin, CheckCircle2, Wallet } from "lucide-react";
-import { API_URL as API, getImageUrl } from "../config/api";
+import DemoModeBanner from "../components/DemoModeBanner";
+import {
+  ShoppingCart,
+  CreditCard,
+  X,
+  Trash2,
+  Plus,
+  Minus,
+  MapPin,
+  CheckCircle2,
+  Wallet,
+  Landmark,
+  AlertCircle,
+} from "lucide-react";
+import { getImageUrl } from "../config/api";
 import { getStoredUser } from "../utils/auth";
+import {
+  DEMO_PAYMENT_METHODS,
+  processDemoPayment,
+  getEffectiveUnitPrice,
+} from "../services/paymentService";
 
 function Cart() {
   const [cart, setCart] = useState([]);
   const [address, setAddress] = useState("");
+  const [addressError, setAddressError] = useState("");
+  const [paymentError, setPaymentError] = useState("");
   const [showModal, setShowModal] = useState(false);
-  const [method, setMethod] = useState(null);
+  const [method, setMethod] = useState("jazzcash");
   const [tid, setTid] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
   useEffect(() => {
-    const c = JSON.parse(localStorage.getItem("cart")) || [];
-    setCart(c);
+    try {
+      const c = JSON.parse(localStorage.getItem("cart")) || [];
+      setCart(Array.isArray(c) ? c : []);
+    } catch {
+      setCart([]);
+    }
     const savedUser = getStoredUser();
-    if (savedUser) setAddress(savedUser.address || "");
+    if (savedUser?.address) setAddress(savedUser.address);
   }, []);
 
   const saveCart = (c) => {
@@ -28,109 +56,69 @@ function Cart() {
   };
 
   const updateQty = (id, q) => {
-    const next = cart.map(i => i._id === id ? { ...i, quantity: q } : i);
+    const next = cart.map((i) => (i._id === id ? { ...i, quantity: q } : i));
     saveCart(next);
   };
 
   const removeItem = (id) => {
-    const next = cart.filter(i => i._id !== id);
+    const next = cart.filter((i) => i._id !== id);
     saveCart(next);
   };
 
   const shippingFee = 250;
-  const subtotal = cart.reduce((s, it) => s + (Number(it.sale || it.price || 0) * (it.quantity || 1)), 0);
+  const subtotal = cart.reduce(
+    (s, it) => s + getEffectiveUnitPrice(it) * (it.quantity || 1),
+    0
+  );
   const total = subtotal + (cart.length ? shippingFee : 0);
 
   const openPayment = () => {
-    if (!cart.length) return alert("Cart is empty");
-    if (!address) return alert("Enter delivery address");
+    setPaymentError("");
+    if (!cart.length) {
+      setAddressError("Your cart is empty. Add items before checking out.");
+      return;
+    }
+    if (!address.trim() || address.trim().length < 5) {
+      setAddressError("Please enter your complete delivery address (at least 5 characters).");
+      return;
+    }
+    setAddressError("");
     setShowModal(true);
   };
 
-  const generateTid = () => `${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
-
-  const processPayment = async (selected) => {
+  const handleDemoCheckout = async (selectedMethod) => {
     setLoading(true);
-    const transactionId = selected === 'jazzcash' || selected === 'easypaisa' ? tid || generateTid() : generateTid();
+    setPaymentError("");
     try {
-      for (let idx = 0; idx < cart.length; idx++) {
-        const it = cart[idx];
-        const orderData = {
-          userEmail: getStoredUser()?.email || 'guest',
-          userName: getStoredUser()?.name || 'Guest',
-          productName: it.name,
-          productId: it._id,
-          quantity: it.quantity || 1,
-          totalAmount: (Number(it.sale || it.price || 0) * (it.quantity || 1)) + (idx === 0 ? shippingFee : 0),
-          paymentMethod: selected,
-          transactionId,
-          address,
-          // user confirmed payment (entered TID) â€” treat as Approved
-          status: 'Approved',
-          date: new Date().toISOString()
-        };
+      const receipt = await processDemoPayment({
+        items: cart,
+        user: getStoredUser(),
+        address,
+        paymentMethod: selectedMethod,
+        customTid: selectedMethod === "jazzcash" || selectedMethod === "easypaisa" || selectedMethod === "bank" ? tid : "",
+        shippingFee,
+      });
 
-        const res = await fetch(`${API}/orders`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(orderData)
-        });
-
-        if (!res.ok) throw new Error('Order save failed');
-      }
-
-      localStorage.removeItem('cart');
+      localStorage.removeItem("cart");
       setCart([]);
       setShowModal(false);
-      navigate('/success', { state: { items: cart, total, transactionId, paymentMethod: selected, address } });
+      navigate("/success", { state: receipt });
     } catch (err) {
-      console.error(err);
-      navigate('/cancel');
+      console.error("Demo payment error:", err);
+      setPaymentError(err?.message || "Unable to place demo order. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const createStripeSession = async () => {
-    if (!cart.length) return alert('Cart is empty');
-    try {
-      const res = await fetch(`${API}/stripe/create-checkout-session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: cart,
-          success_url: window.location.origin + '/success',
-          cancel_url: window.location.origin + '/cancel',
-          email: getStoredUser()?.email,
-          name: getStoredUser()?.name,
-          address
-        })
-      });
-
-      let payload;
-      try { payload = await res.json(); } catch (e) { payload = null; }
-      if (!res.ok) {
-        const msg = (payload && payload.error) ? payload.error : `Server returned ${res.status}`;
-        alert('Failed to create Stripe session: ' + msg);
-        return;
-      }
-
-      if (payload && payload.url) {
-        // store pending checkout so Success page can show if Stripe doesn't append session_id
-        try { localStorage.setItem('pending_checkout', JSON.stringify({ items: cart, total, paymentMethod: 'Stripe' })); } catch {}
-        window.location = payload.url;
-      }
-    } catch (err) {
-      alert('Stripe error');
-    }
+  const getMethodIcon = (id) => {
+    if (id === "jazzcash") return <Wallet className="text-red-500" size={20} />;
+    if (id === "easypaisa") return <Wallet className="text-emerald-500" size={20} />;
+    if (id === "bank") return <Landmark className="text-blue-400" size={20} />;
+    return <CreditCard className="text-indigo-400" size={20} />;
   };
 
-  const paymentMethods = [
-    { id: 'stripe', name: 'Stripe Checkout', icon: <CreditCard className="text-blue-400" />, desc: 'Pay via Card/Link' },
-    { id: 'jazzcash', name: 'JazzCash', icon: <Wallet className="text-red-500" />, desc: 'Mobile Wallet' },
-    { id: 'easypaisa', name: 'EasyPaisa', icon: <Wallet className="text-green-500" />, desc: 'Mobile Wallet' },
-    { id: 'card', name: 'Direct Card', icon: <CreditCard className="text-indigo-400" />, desc: 'Manual Entry' },
-  ];
+  const selectedMethodObj = DEMO_PAYMENT_METHODS.find((m) => m.id === method);
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#030712] text-slate-200">
@@ -141,15 +129,18 @@ function Cart() {
 
         <main className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
           <div className="max-w-5xl mx-auto">
-            
             {/* Header */}
-            <div className="flex items-center gap-4 mb-8">
+            <div className="flex items-center gap-4 mb-6">
               <div className="p-3 bg-cyan-500/10 rounded-2xl">
                 <ShoppingCart className="text-cyan-400" size={28} />
               </div>
               <div>
-                <h2 className="text-3xl font-black text-white uppercase tracking-tighter">My Cart</h2>
-                <p className="text-gray-500 text-sm font-medium">{cart.length} Premium items in your tray</p>
+                <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tighter">
+                  My Cart
+                </h2>
+                <p className="text-gray-400 text-sm font-medium">
+                  {cart.length} {cart.length === 1 ? "Premium item" : "Premium items"} in your tray
+                </p>
               </div>
             </div>
 
@@ -157,44 +148,97 @@ function Cart() {
               {/* Items List */}
               <div className="lg:col-span-2 space-y-4">
                 {cart.length === 0 ? (
-                  <div className="bg-[#111827]/50 border border-dashed border-gray-800 rounded-[2rem] p-12 text-center">
-                    <p className="text-gray-500 italic">Your cart is empty. Time to fill it with some gear!</p>
+                  <div className="bg-[#111827]/50 border border-dashed border-gray-800 rounded-[2rem] p-12 text-center space-y-4">
+                    <p className="text-gray-400 italic">
+                      Your cart is empty. Time to fill it with some gear!
+                    </p>
+                    <button
+                      onClick={() => navigate("/products")}
+                      className="px-6 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer"
+                    >
+                      Browse Marketplace
+                    </button>
                   </div>
                 ) : (
-                  cart.map((it) => (
-                    <motion.div 
-                      layout
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      key={it._id} 
-                      className="bg-[#111827] border border-gray-800/50 rounded-2xl sm:rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 group hover:border-gray-700 transition-all"
-                    >
-                      <div className="w-24 h-24 rounded-2xl overflow-hidden border border-white/5 bg-black">
-                        <img src={getImageUrl(it.image)} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                      </div>
-                      
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-white font-bold text-lg truncate">{it.name}</h3>
-                        <p className="text-cyan-400 font-mono text-sm">RS. {it.sale || it.price}</p>
-                        
-                        <div className="flex items-center gap-4 mt-4">
-                          <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/5">
-                            <button onClick={() => updateQty(it._id, Math.max(1, (it.quantity || 1) - 1))} className="p-1 hover:bg-gray-800 rounded-lg text-gray-400 transition-colors"><Minus size={16}/></button>
-                            <span className="w-8 text-center font-bold text-white text-sm">{it.quantity || 1}</span>
-                            <button onClick={() => updateQty(it._id, (it.quantity || 1) + 1)} className="p-1 hover:bg-gray-800 rounded-lg text-gray-400 transition-colors"><Plus size={16}/></button>
-                          </div>
-                          <button onClick={() => removeItem(it._id)} className="text-gray-500 hover:text-rose-500 transition-colors flex items-center gap-1 text-xs font-bold uppercase tracking-wider">
-                            <Trash2 size={14}/> Remove
-                          </button>
-                        </div>
-                      </div>
+                  cart.map((it) => {
+                    const orig = Number(it.originalPrice ?? it.sale ?? it.price ?? 0) || 0;
+                    const disc = Number(it.discount || 0) || 0;
+                    const unit = getEffectiveUnitPrice(it);
+                    const qtyCount = it.quantity || 1;
 
-                      <div className="text-right sm:block w-full sm:w-auto flex justify-between items-center sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-white/5">
-                        <span className="text-xs text-gray-500 sm:hidden">Item Total:</span>
-                        <div className="text-white font-black text-lg sm:text-xl">RS. {(Number(it.sale || it.price || 0) * (it.quantity || 1)).toLocaleString()}</div>
-                      </div>
-                    </motion.div>
-                  ))
+                    return (
+                      <motion.div
+                        layout
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        key={it._id}
+                        className="bg-[#111827] border border-gray-800/50 rounded-2xl sm:rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 group hover:border-gray-700 transition-all"
+                      >
+                        <div className="w-24 h-24 rounded-2xl overflow-hidden border border-white/5 bg-black shrink-0">
+                          <img
+                            src={getImageUrl(it.image)}
+                            alt={it.name}
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          />
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-white font-bold text-lg truncate">{it.name}</h3>
+                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                            <p className="text-cyan-400 font-mono text-sm font-bold">
+                              Rs {unit.toLocaleString()}
+                            </p>
+                            {disc > 0 && (
+                              <>
+                                <span className="text-xs text-slate-500 line-through">
+                                  Rs {orig.toLocaleString()}
+                                </span>
+                                <span className="text-[10px] font-black bg-rose-500/15 text-rose-400 px-2 py-0.5 rounded-md">
+                                  -{disc}% OFF
+                                </span>
+                              </>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-4 mt-4">
+                            <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/5">
+                              <button
+                                onClick={() => updateQty(it._id, Math.max(1, qtyCount - 1))}
+                                className="p-1 hover:bg-gray-800 rounded-lg text-gray-400 transition-colors cursor-pointer"
+                                aria-label="Decrease quantity"
+                              >
+                                <Minus size={16} />
+                              </button>
+                              <span className="w-8 text-center font-bold text-white text-sm">
+                                {qtyCount}
+                              </span>
+                              <button
+                                onClick={() => updateQty(it._id, qtyCount + 1)}
+                                className="p-1 hover:bg-gray-800 rounded-lg text-gray-400 transition-colors cursor-pointer"
+                                aria-label="Increase quantity"
+                              >
+                                <Plus size={16} />
+                              </button>
+                            </div>
+                            <button
+                              onClick={() => removeItem(it._id)}
+                              className="text-gray-400 hover:text-rose-500 transition-colors flex items-center gap-1 text-xs font-bold uppercase tracking-wider cursor-pointer"
+                            >
+                              <Trash2 size={14} /> Remove
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="text-right sm:block w-full sm:w-auto flex justify-between items-center sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-white/5">
+                          <span className="text-xs text-gray-500 sm:hidden">Item Total:</span>
+                          <div className="text-white font-black text-lg sm:text-xl">
+                            Rs {(unit * qtyCount).toLocaleString()}
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })
                 )}
               </div>
 
@@ -202,39 +246,71 @@ function Cart() {
               {cart.length > 0 && (
                 <div className="lg:col-span-1">
                   <div className="bg-[#111827] border border-gray-800 rounded-[2.5rem] p-6 sticky top-8">
-                    <h3 className="text-white font-black text-xl mb-6 flex items-center gap-2">Summary</h3>
-                    
+                    <h3 className="text-white font-black text-xl mb-4 flex items-center gap-2">
+                      Summary
+                    </h3>
+
+                    <DemoModeBanner compact className="mb-5" />
+
                     <div className="space-y-4 mb-6">
                       <div className="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Subtotal</span>
-                        <span className="text-white">RS. {subtotal.toLocaleString()}</span>
+                        <span className="text-white">Rs {subtotal.toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Shipping Fee</span>
-                        <span className="text-white font-mono">+ RS. {shippingFee}</span>
+                        <span className="text-white font-mono">+ Rs {shippingFee.toLocaleString()}</span>
                       </div>
                       <div className="h-px bg-gradient-to-r from-transparent via-gray-800 to-transparent my-4" />
                       <div className="flex justify-between items-end">
-                        <span className="text-gray-400 font-bold uppercase text-xs tracking-widest">Grand Total</span>
-                        <span className="text-2xl font-black text-cyan-400 tracking-tighter">RS. {total.toLocaleString()}</span>
+                        <span className="text-gray-400 font-bold uppercase text-xs tracking-widest">
+                          Grand Total
+                        </span>
+                        <span className="text-2xl font-black text-cyan-400 tracking-tighter">
+                          Rs {total.toLocaleString()}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="space-y-4">
-                      <div className="relative">
-                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-500" size={18} />
-                        <input 
-                          value={address} 
-                          onChange={e => setAddress(e.target.value)} 
-                          placeholder="Delivery Address" 
-                          className="w-full bg-black/40 border border-white/5 rounded-2xl pl-12 pr-4 py-4 text-white text-sm outline-none focus:border-cyan-500/50 transition-all" 
-                        />
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">
+                          Delivery Address <span className="text-rose-400">*</span>
+                        </label>
+                        <div className="relative">
+                          <MapPin
+                            className={`absolute left-4 top-1/2 -translate-y-1/2 ${
+                              addressError ? "text-rose-400" : "text-cyan-500"
+                            }`}
+                            size={18}
+                          />
+                          <input
+                            value={address}
+                            onChange={(e) => {
+                              setAddress(e.target.value);
+                              if (addressError) setAddressError("");
+                            }}
+                            placeholder="House #, Street, City"
+                            className={`w-full bg-black/40 border rounded-2xl pl-12 pr-4 py-3.5 text-white text-sm outline-none transition-all ${
+                              addressError
+                                ? "border-rose-500 ring-1 ring-rose-500/30"
+                                : "border-white/10 focus:border-cyan-500/60"
+                            }`}
+                          />
+                        </div>
+                        {addressError && (
+                          <p className="mt-1.5 text-xs text-rose-400 font-semibold flex items-center gap-1.5">
+                            <AlertCircle size={13} className="shrink-0" />
+                            <span>{addressError}</span>
+                          </p>
+                        )}
                       </div>
-                      <button 
-                        onClick={openPayment} 
-                        className="w-full py-4 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-black shadow-lg shadow-cyan-900/20 active:scale-95 transition-all flex items-center justify-center gap-2"
+
+                      <button
+                        onClick={openPayment}
+                        className="w-full py-4 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-black shadow-lg shadow-cyan-900/20 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
                       >
-                        CHECKOUT NOW <CheckCircle2 size={18} />
+                        PROCEED TO DEMO CHECKOUT <CheckCircle2 size={18} />
                       </button>
                     </div>
                   </div>
@@ -245,76 +321,147 @@ function Cart() {
         </main>
       </div>
 
-      {/* Modern Payment Modal */}
+      {/* Demo Payment Modal */}
       <AnimatePresence>
         {showModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/90 backdrop-blur-sm" 
-              onClick={() => setShowModal(false)} 
+              className="absolute inset-0 bg-black/90 backdrop-blur-sm"
+              onClick={() => setShowModal(false)}
             />
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
               className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto custom-scrollbar bg-[#0f172a] border border-white/10 rounded-3xl sm:rounded-[2.5rem] p-5 sm:p-8 shadow-2xl"
             >
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 via-purple-500 to-emerald-500" />
-              
-              <button onClick={() => setShowModal(false)} className="absolute top-6 right-6 text-slate-500 hover:text-white transition-colors">
-                <X size={24}/>
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 via-cyan-500 to-emerald-500" />
+
+              <button
+                onClick={() => setShowModal(false)}
+                className="absolute top-5 right-5 text-slate-400 hover:text-white transition-colors p-1 cursor-pointer"
+                aria-label="Close payment modal"
+              >
+                <X size={22} />
               </button>
 
-              <h3 className="text-2xl font-black text-white mb-2">Secure Checkout</h3>
-              <p className="text-gray-500 text-sm mb-8">Select your preferred payment method to proceed.</p>
+              {/* Prominent DEMO / TEST MODE Banner */}
+              <DemoModeBanner className="mb-5 mt-2" />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-                {paymentMethods.map((pm) => (
-                  <button 
+              <h3 className="text-xl sm:text-2xl font-black text-white mb-1">
+                Demo Checkout (Test Mode)
+              </h3>
+              <p className="text-gray-400 text-xs sm:text-sm mb-6">
+                Select any simulated payment method below. Details are optional in demo mode.
+              </p>
+
+              {paymentError && (
+                <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                  <AlertCircle size={15} className="shrink-0" />
+                  <span>{paymentError}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                {DEMO_PAYMENT_METHODS.map((pm) => (
+                  <button
                     key={pm.id}
-                    onClick={() => pm.id === 'stripe' ? createStripeSession() : setMethod(pm.id)} 
-                    className={`p-4 rounded-2xl border flex items-center gap-4 transition-all text-left ${
-                      method === pm.id 
-                      ? 'bg-cyan-500/10 border-cyan-500' 
-                      : 'bg-black/40 border-white/5 hover:border-white/20'
+                    type="button"
+                    onClick={() => setMethod(pm.id)}
+                    className={`p-3.5 rounded-2xl border flex items-center gap-3 transition-all text-left cursor-pointer ${
+                      method === pm.id
+                        ? "bg-cyan-500/10 border-cyan-500"
+                        : "bg-black/40 border-white/5 hover:border-white/20"
                     }`}
                   >
-                    <div className="p-3 bg-gray-900 rounded-xl">{pm.icon}</div>
-                    <div>
-                      <div className="text-white font-bold text-sm">{pm.name}</div>
-                      <div className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">{pm.desc}</div>
+                    <div className="p-2.5 bg-gray-900 rounded-xl shrink-0">
+                      {getMethodIcon(pm.id)}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-white font-bold text-sm truncate">{pm.label}</div>
+                      <div className="text-gray-400 text-[10px] font-bold uppercase tracking-wider truncate">
+                        {pm.desc}
+                      </div>
                     </div>
                   </button>
                 ))}
               </div>
 
-              {/* Dynamic Forms */}
+              {/* Dynamic Demo Payment Forms */}
               <AnimatePresence mode="wait">
-                {method === 'card' && (
-                  <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4 bg-black/20 p-6 rounded-3xl border border-white/5">
-                    <input placeholder="Card Number" className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 outline-none focus:border-cyan-500/50" />
-                    <div className="flex gap-4">
-                      <input placeholder="MM/YY" className="flex-1 px-4 py-3 rounded-xl bg-black/40 border border-white/10 outline-none focus:border-cyan-500/50" />
-                      <input placeholder="CVV" className="w-32 px-4 py-3 rounded-xl bg-black/40 border border-white/10 outline-none focus:border-cyan-500/50" />
+                {method === "card" && (
+                  <motion.div
+                    key="card"
+                    initial={{ opacity: 0, x: 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className="space-y-3.5 bg-black/25 p-5 rounded-2xl border border-white/5"
+                  >
+                    <p className="text-[11px] text-amber-300 font-semibold">
+                      Demo Card Simulation — Leave blank or enter test digits. No card will be charged.
+                    </p>
+                    <input
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(e.target.value)}
+                      placeholder="Demo Card Number (optional)"
+                      className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm outline-none focus:border-cyan-500/50"
+                    />
+                    <div className="flex gap-3">
+                      <input
+                        value={cardExpiry}
+                        onChange={(e) => setCardExpiry(e.target.value)}
+                        placeholder="MM/YY (optional)"
+                        className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm outline-none focus:border-cyan-500/50"
+                      />
+                      <input
+                        value={cardCvv}
+                        onChange={(e) => setCardCvv(e.target.value)}
+                        placeholder="CVV"
+                        className="w-28 px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm outline-none focus:border-cyan-500/50"
+                      />
                     </div>
-                    <button disabled={loading} onClick={() => processPayment('card')} className="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase tracking-widest text-sm transition-all shadow-lg shadow-emerald-900/20">
-                      {loading ? 'Authorizing...' : 'Finalize Payment'}
+                    <button
+                      disabled={loading}
+                      onClick={() => handleDemoCheckout("card")}
+                      className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-widest text-xs transition-all shadow-lg cursor-pointer disabled:opacity-60"
+                    >
+                      {loading ? "Placing Demo Order..." : `Place Demo Order — Rs ${total.toLocaleString()}`}
                     </button>
                   </motion.div>
                 )}
 
-                {(method === 'jazzcash' || method === 'easypaisa') && (
-                  <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4 bg-black/20 p-6 rounded-3xl border border-white/5">
-                    <div className="flex items-center gap-4 p-4 bg-yellow-500/5 border border-yellow-500/20 rounded-2xl mb-4">
-                      <div className="text-yellow-500"><Wallet size={24}/></div>
-                      <p className="text-xs text-gray-400">Please send RS. {total.toLocaleString()} to <strong>0300-1234567</strong> and enter the Transaction ID below.</p>
+                {(method === "jazzcash" || method === "easypaisa" || method === "bank") && (
+                  <motion.div
+                    key={method}
+                    initial={{ opacity: 0, x: 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className="space-y-3.5 bg-black/25 p-5 rounded-2xl border border-white/5"
+                  >
+                    <div className="flex items-start gap-3 p-3.5 bg-amber-500/5 border border-amber-500/20 rounded-xl">
+                      <div className="text-amber-400 shrink-0 mt-0.5">
+                        {getMethodIcon(method)}
+                      </div>
+                      <p className="text-xs text-gray-300 leading-relaxed">
+                        <strong className="text-amber-300">Simulated {selectedMethodObj?.label}:</strong>{" "}
+                        Demo total is <strong>Rs {total.toLocaleString()}</strong>. Reference account:{" "}
+                        <span className="font-mono text-cyan-300">{selectedMethodObj?.account}</span>.
+                        You may enter any test TID or leave it blank to auto-generate a demo reference.
+                      </p>
                     </div>
-                    <input value={tid} onChange={e => setTid(e.target.value)} placeholder="Enter 12-digit TID" className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 outline-none focus:border-cyan-500/50" />
-                    <button disabled={loading} onClick={() => processPayment(method)} className="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase tracking-widest text-sm transition-all">
-                      {loading ? 'Verifying...' : 'Confirm Order'}
+                    <input
+                      value={tid}
+                      onChange={(e) => setTid(e.target.value)}
+                      placeholder="Test Transaction ID (optional in Demo Mode)"
+                      className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm outline-none focus:border-cyan-500/50"
+                    />
+                    <button
+                      disabled={loading}
+                      onClick={() => handleDemoCheckout(method)}
+                      className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-widest text-xs transition-all cursor-pointer disabled:opacity-60"
+                    >
+                      {loading ? "Placing Demo Order..." : `Place Demo Order (Test Mode)`}
                     </button>
                   </motion.div>
                 )}

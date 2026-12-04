@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { motion } from "framer-motion";
 import { API_URL as API } from "../config/api";
 import { getStoredUser } from "../utils/auth";
+import { isDemoOrder } from "../services/paymentService";
 
 function AdminOrders() {
   const [orders, setOrders] = useState([]);
@@ -75,7 +76,12 @@ function AdminOrders() {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] bg-gray-800 px-2 py-1 rounded text-gray-400 font-mono">{order.transactionId}</span>
-                        <span className="text-[10px] text-gray-600 font-bold uppercase">{order.paymentMethod}</span>
+                        <span className="text-[10px] text-gray-500 font-bold uppercase">{order.paymentMethod}</span>
+                        {isDemoOrder(order) && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[9px] font-black uppercase tracking-wider">
+                            DEMO
+                          </span>
+                        )}
                       </div>
                       <p className="text-[10px] text-gray-500 mt-1 truncate max-w-[150px]">{order.address}</p>
                     </td>

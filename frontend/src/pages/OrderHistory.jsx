@@ -5,6 +5,7 @@ import { ShoppingBag, Clock, CheckCircle2, XCircle, Receipt, ExternalLink } from
 import { motion } from "framer-motion";
 import { API_URL as API } from "../config/api";
 import { getStoredUser } from "../utils/auth";
+import { isDemoOrder } from "../services/paymentService";
 
  function OrderHistory() {
   const [orders, setOrders] = useState([]);
@@ -98,7 +99,14 @@ import { getStoredUser } from "../utils/auth";
                       {/* Payment Method */}
                       <div className="flex flex-col">
                         <span className="text-[9px] text-gray-600 font-black uppercase tracking-widest">Method</span>
-                        <span className="text-xs font-bold text-gray-300">{order.paymentMethod}</span>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="text-xs font-bold text-gray-300">{order.paymentMethod}</span>
+                          {isDemoOrder(order) && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[9px] font-black uppercase tracking-wider">
+                              DEMO
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {/* Total Amount */}
