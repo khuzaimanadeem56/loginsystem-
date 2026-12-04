@@ -157,7 +157,7 @@ export async function processDemoPayment({
       transactionId,
       isDemo: true,
       address: address.trim(),
-      status: "Demo Placed",
+      status: customTid && customTid.trim() ? "Demo Placed" : "Pending",
       date: new Date().toISOString(),
     };
 

@@ -63,12 +63,8 @@ function AddInventory() {
     if (!imageFile) return;
     const url = URL.createObjectURL(imageFile);
     setPreview(url);
-    const paginatedItems = filteredItems.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE
-  );
 
-  return () => URL.revokeObjectURL(url);
+    return () => URL.revokeObjectURL(url);
   }, [imageFile]);
 
   const removeImage = () => {
@@ -258,11 +254,10 @@ function AddInventory() {
 
           {message && (
             <div
-              className={`mb-6 p-3.5 rounded-xl border text-xs font-bold ${
-                message.type === "success"
+              className={`mb-6 p-3.5 rounded-xl border text-xs font-bold ${message.type === "success"
                   ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                   : "bg-rose-500/10 border-rose-500/30 text-rose-300"
-              }`}
+                }`}
             >
               {message.text}
             </div>
@@ -400,22 +395,20 @@ function AddInventory() {
                       <button
                         type="button"
                         onClick={() => setInStock(true)}
-                        className={`flex-1 py-3 rounded-xl font-bold text-xs uppercase cursor-pointer ${
-                          inStock
+                        className={`flex-1 py-3 rounded-xl font-bold text-xs uppercase cursor-pointer ${inStock
                             ? "bg-emerald-600 text-white"
                             : "bg-gray-800 text-gray-500"
-                        }`}
+                          }`}
                       >
                         In Stock
                       </button>
                       <button
                         type="button"
                         onClick={() => setInStock(false)}
-                        className={`flex-1 py-3 rounded-xl font-bold text-xs uppercase cursor-pointer ${
-                          !inStock
+                        className={`flex-1 py-3 rounded-xl font-bold text-xs uppercase cursor-pointer ${!inStock
                             ? "bg-rose-600 text-white"
                             : "bg-gray-800 text-gray-500"
-                        }`}
+                          }`}
                       >
                         Out of Stock
                       </button>
@@ -437,8 +430,8 @@ function AddInventory() {
                         {saving
                           ? "Processing..."
                           : editingId
-                          ? "Update Item"
-                          : "Create Item"}
+                            ? "Update Item"
+                            : "Create Item"}
                       </button>
                     </div>
                   </div>
@@ -469,110 +462,109 @@ function AddInventory() {
             </div>
           ) : (
             <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-6">
-              {paginatedItems.map((it) => {
-                const { originalPrice, salePrice, discountPercent, hasDiscount } =
-                  getProductPricing(it);
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-6">
+                {paginatedItems.map((it) => {
+                  const { originalPrice, salePrice, discountPercent, hasDiscount } =
+                    getProductPricing(it);
 
-                return (
-                  <div
-                    key={it._id}
-                    className="group bg-[#111827] border border-gray-800 rounded-2xl overflow-hidden shadow-xl hover:border-cyan-500/30 transition-all flex flex-col"
-                  >
-                    {/* Clean Image — NO overlapping price badge */}
-                    <div className="relative h-52 bg-[#070b14] overflow-hidden">
-                      {it.image ? (
-                        <img
-                          src={getImageUrl(it.image)}
-                          alt={it.name}
-                          loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="h-full w-full flex items-center justify-center text-gray-600 font-bold uppercase text-xs">
-                          No Image
-                        </div>
-                      )}
-                      {hasDiscount && (
-                        <span className="absolute top-3 left-3 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md shadow-md uppercase">
-                          -{discountPercent}% OFF
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="p-5 flex-1 flex flex-col">
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">
-                          {it.category || "Accessories"}
-                        </span>
-                        <span
-                          className={`text-[9px] font-black uppercase ${
-                            it.inStock ? "text-emerald-400" : "text-rose-400"
-                          }`}
-                        >
-                          {it.inStock ? "In Stock" : "Out of Stock"}
-                        </span>
-                      </div>
-
-                      <h3 className="text-base font-bold text-white mb-1.5 line-clamp-1">
-                        {it.name}
-                      </h3>
-                      <p className="text-gray-400 text-xs mb-3 line-clamp-2 min-h-[32px]">
-                        {it.description}
-                      </p>
-
-                      {/* Non-Overlapping Price Row */}
-                      <div className="flex flex-wrap items-baseline gap-2 mb-4 pb-3 border-b border-white/5">
-                        <span className="text-lg font-black text-cyan-400">
-                          {formatPKR(salePrice)}
-                        </span>
+                  return (
+                    <div
+                      key={it._id}
+                      className="group bg-[#111827] border border-gray-800 rounded-2xl overflow-hidden shadow-xl hover:border-cyan-500/30 transition-all flex flex-col"
+                    >
+                      {/* Clean Image — NO overlapping price badge */}
+                      <div className="relative h-52 bg-[#070b14] overflow-hidden">
+                        {it.image ? (
+                          <img
+                            src={getImageUrl(it.image)}
+                            alt={it.name}
+                            loading="lazy"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="h-full w-full flex items-center justify-center text-gray-600 font-bold uppercase text-xs">
+                            No Image
+                          </div>
+                        )}
                         {hasDiscount && (
-                          <span className="text-xs text-slate-500 line-through">
-                            {formatPKR(originalPrice)}
+                          <span className="absolute top-3 left-3 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md shadow-md uppercase">
+                            -{discountPercent}% OFF
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-auto flex gap-2">
-                        {isAdmin ? (
-                          <>
-                            <button
-                              onClick={() => startEdit(it)}
-                              className="flex-1 py-2.5 bg-gray-800 hover:bg-gray-700 text-white rounded-xl font-bold text-[10px] uppercase flex items-center justify-center gap-1.5 border border-gray-700 cursor-pointer"
-                            >
-                              <Edit size={13} /> Edit
-                            </button>
-                            <button
-                              onClick={() => handleDelete(it._id)}
-                              className="flex-1 py-2.5 bg-rose-900/20 hover:bg-rose-600 text-rose-400 hover:text-white rounded-xl font-bold text-[10px] uppercase flex items-center justify-center gap-1.5 border border-rose-900/30 transition-all cursor-pointer"
-                            >
-                              <Trash2 size={13} /> Delete
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            onClick={() =>
-                              navigate(`/products/${it._id}`, {
-                                state: { product: it },
-                              })
-                            }
-                            className="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-xs uppercase tracking-widest cursor-pointer"
+                      <div className="p-5 flex-1 flex flex-col">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">
+                            {it.category || "Accessories"}
+                          </span>
+                          <span
+                            className={`text-[9px] font-black uppercase ${it.inStock ? "text-emerald-400" : "text-rose-400"
+                              }`}
                           >
-                            View Details
-                          </button>
-                        )}
+                            {it.inStock ? "In Stock" : "Out of Stock"}
+                          </span>
+                        </div>
+
+                        <h3 className="text-base font-bold text-white mb-1.5 line-clamp-1">
+                          {it.name}
+                        </h3>
+                        <p className="text-gray-400 text-xs mb-3 line-clamp-2 min-h-[32px]">
+                          {it.description}
+                        </p>
+
+                        {/* Non-Overlapping Price Row */}
+                        <div className="flex flex-wrap items-baseline gap-2 mb-4 pb-3 border-b border-white/5">
+                          <span className="text-lg font-black text-cyan-400">
+                            {formatPKR(salePrice)}
+                          </span>
+                          {hasDiscount && (
+                            <span className="text-xs text-slate-500 line-through">
+                              {formatPKR(originalPrice)}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="mt-auto flex gap-2">
+                          {isAdmin ? (
+                            <>
+                              <button
+                                onClick={() => startEdit(it)}
+                                className="flex-1 py-2.5 bg-gray-800 hover:bg-gray-700 text-white rounded-xl font-bold text-[10px] uppercase flex items-center justify-center gap-1.5 border border-gray-700 cursor-pointer"
+                              >
+                                <Edit size={13} /> Edit
+                              </button>
+                              <button
+                                onClick={() => handleDelete(it._id)}
+                                className="flex-1 py-2.5 bg-rose-900/20 hover:bg-rose-600 text-rose-400 hover:text-white rounded-xl font-bold text-[10px] uppercase flex items-center justify-center gap-1.5 border border-rose-900/30 transition-all cursor-pointer"
+                              >
+                                <Trash2 size={13} /> Delete
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              onClick={() =>
+                                navigate(`/products/${it._id}`, {
+                                  state: { product: it },
+                                })
+                              }
+                              className="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-xs uppercase tracking-widest cursor-pointer"
+                            >
+                              View Details
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-            <Pagination
-              currentPage={page}
-              totalItems={filteredItems.length}
-              pageSize={PAGE_SIZE}
-              onPageChange={setPage}
-            />
+                  );
+                })}
+              </div>
+              <Pagination
+                currentPage={page}
+                totalItems={filteredItems.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </>
           )}
         </main>

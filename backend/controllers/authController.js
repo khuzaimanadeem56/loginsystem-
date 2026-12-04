@@ -12,13 +12,28 @@ import {
 
 const ROOT_ADMIN_EMAIL = "khuzi56@gmail.com";
 
-// Safe JWT Secret reader with fallback
+let ephemeralDevJwtSecret = null;
+
+// Strict JWT Secret reader — NEVER uses a hardcoded fallback secret in production
 const getJwtSecret = () => {
-  return (
-    process.env.JWT_SECRET ||
-    process.env.JWT_KEY ||
-    "antigravity_jwt_secret_fallback_key_2026"
-  );
+  const secret = (process.env.JWT_SECRET || process.env.JWT_KEY || "").trim();
+  if (secret) return secret;
+
+  const isProd =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  if (isProd) {
+    throw new Error(
+      "Server configuration error: JWT_SECRET environment variable is missing. Please set JWT_SECRET in Vercel Project Settings → Environment Variables."
+    );
+  }
+
+  if (!ephemeralDevJwtSecret) {
+    ephemeralDevJwtSecret = crypto.randomBytes(32).toString("hex");
+    console.warn(
+      "[Auth Warning] JWT_SECRET is not set in local .env — using an ephemeral random secret for this dev session."
+    );
+  }
+  return ephemeralDevJwtSecret;
 };
 
 // Generate JWT Helper (rememberMe: 30d vs session: 1d)
