@@ -21,7 +21,7 @@
       "destination": { "service": "frontend" }
     },
     {
-      "source": "/(.*\\.(js|mjs|css|map|json|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2|ttf|eot|txt|xml|pdf|webmanifest))",
+      "source": "/(.*\\.[a-zA-Z0-9]+)",
       "destination": { "service": "frontend" }
     },
     {
