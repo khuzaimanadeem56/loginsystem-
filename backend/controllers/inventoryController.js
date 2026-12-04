@@ -13,7 +13,7 @@ export const createInventory = async (req, res) => {
       await connectDB();
     }
 
-    const { name, sale, inStock, description, discount } = req.body || {};
+    const { name, category, sale, inStock, description, discount } = req.body || {};
 
     if (!name || !name.trim()) {
       return res.status(400).json({ message: "Product name is required." });
@@ -40,6 +40,7 @@ export const createInventory = async (req, res) => {
 
     const item = new Inventory({
       name: name.trim(),
+      category: category && category.trim() ? category.trim() : "Accessories",
       description: description ? description.trim() : "",
       sale: sale ? Number(sale) : 0,
       discount: discount ? Number(discount) : 0,
@@ -62,11 +63,12 @@ export const updateInventory = async (req, res) => {
     }
 
     const { id } = req.params;
-    const { name, sale, inStock, description, discount } = req.body || {};
+    const { name, category, sale, inStock, description, discount } = req.body || {};
     const item = await Inventory.findById(id);
     if (!item) return res.status(404).json({ message: "Product not found" });
 
     if (name !== undefined) item.name = name.trim();
+    if (category !== undefined) item.category = category.trim() || "Accessories";
     if (description !== undefined) item.description = description.trim();
     if (sale !== undefined) item.sale = Number(sale) || 0;
     if (discount !== undefined) item.discount = Number(discount) || 0;
@@ -113,6 +115,22 @@ export const getInventory = async (req, res) => {
   } catch (err) {
     console.error("[Get Inventory Error]:", err);
     return res.status(500).json({ message: "Server error while loading products." });
+  }
+};
+
+export const getInventoryById = async (req, res) => {
+  try {
+    if (!isDbConnected()) {
+      await connectDB();
+    }
+    const item = await Inventory.findById(req.params.id);
+    if (!item) {
+      return res.status(404).json({ message: "Product not found." });
+    }
+    return res.json(item);
+  } catch (err) {
+    console.error("[Get Inventory By ID Error]:", err);
+    return res.status(400).json({ message: "Invalid product ID or server error." });
   }
 };
 

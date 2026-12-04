@@ -15,6 +15,7 @@ import AllUsers from "./pages/AllUsers";
 import AdminReviews from "./pages/AdminReviews";
 import AddInventory from "./pages/AddInventory";
 import Products from "./pages/Products";
+import ProductDetail from "./pages/ProductDetail";
 import Checkout from "./pages/Checkout";
 import OrderHistory from "./pages/OrderHistory";
 import AdminOrders from "./pages/AdminOrders";
@@ -80,6 +81,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Products />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products/:id"
+            element={
+              <ProtectedRoute>
+                <ProductDetail />
               </ProtectedRoute>
             }
           />
