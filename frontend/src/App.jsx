@@ -1,6 +1,8 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { LoadingProvider } from './contexts/LoadingContext';
-import GlobalLoader from './components/GlobalLoader';
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { LoadingProvider } from "./contexts/LoadingContext";
+import GlobalLoader from "./components/GlobalLoader";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { isAuthenticated, getStoredUser, isAdminUser } from "./utils/auth";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -11,13 +13,26 @@ import AllUsers from "./pages/AllUsers";
 import AdminReviews from "./pages/AdminReviews";
 import AddInventory from "./pages/AddInventory";
 import Products from "./pages/Products";
-import Checkout from "./pages/Checkout"; // Naya Checkout page import kiya
-import OrderHistory from "./pages/OrderHistory"; // Naya OrderHistory page import kiya
+import Checkout from "./pages/Checkout";
+import OrderHistory from "./pages/OrderHistory";
 import AdminOrders from "./pages/AdminOrders";
 import AdminHelp from "./pages/AdminHelp";
 import Cart from "./pages/Cart";
 import Success from "./pages/Success";
 import Cancel from "./pages/Cancel";
+
+function FallbackRedirect() {
+  if (isAuthenticated()) {
+    const user = getStoredUser();
+    return (
+      <Navigate
+        to={isAdminUser(user) ? "/admin/dashboard" : "/dashboard"}
+        replace
+      />
+    );
+  }
+  return <Navigate to="/login" replace />;
+}
 
 function App() {
   return (
@@ -25,31 +40,137 @@ function App() {
       <BrowserRouter>
         <GlobalLoader />
         <Routes>
-        {/* AUTH */}
-        <Route path="/" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+          {/* PUBLIC AUTH ROUTES */}
+          <Route path="/" element={<Login />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
-        {/* USER ROUTES */}
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/reviews" element={<Reviews />} />
-        <Route path="/products" element={<Products />} />
-        
-        {/* CHECKOUT - Buy Now click karne par yahan aaye ga */}
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/cart" element={<Cart />} />
-        <Route path="/success" element={<Success />} />
-        <Route path="/cancel" element={<Cancel />} />
-        <Route path="/order-history" element={<OrderHistory />} />
+          {/* PROTECTED USER ROUTES */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/reviews"
+            element={
+              <ProtectedRoute>
+                <Reviews />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products"
+            element={
+              <ProtectedRoute>
+                <Products />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute>
+                <Checkout />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cart"
+            element={
+              <ProtectedRoute>
+                <Cart />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/success"
+            element={
+              <ProtectedRoute>
+                <Success />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cancel"
+            element={
+              <ProtectedRoute>
+                <Cancel />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/order-history"
+            element={
+              <ProtectedRoute>
+                <OrderHistory />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* ADMIN ROUTES */}
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/users" element={<AllUsers />} />
-        <Route path="/admin/reviews" element={<AdminReviews />} />
-        <Route path="/inventory" element={<AddInventory />} />
-        <Route path="/admin/orders" element={<AdminOrders />} />
-        <Route path="/admin/help" element={<AdminHelp />} />
+          {/* PROTECTED ADMIN ROUTES */}
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AllUsers />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/reviews"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminReviews />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AddInventory />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/orders"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminOrders />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/help"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminHelp />
+              </ProtectedRoute>
+            }
+          />
 
+          {/* CATCH-ALL FALLBACK */}
+          <Route path="*" element={<FallbackRedirect />} />
         </Routes>
       </BrowserRouter>
     </LoadingProvider>

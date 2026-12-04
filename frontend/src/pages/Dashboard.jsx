@@ -3,6 +3,7 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import HelpWidget from "../components/HelpWidget";
 import { LoadingContext } from '../contexts/LoadingContext';
+import { getStoredUser } from '../utils/auth';
 import { motion } from "framer-motion";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { ShoppingBag, MessageSquare, Zap, Activity, Globe, CloudSun, ListTodo, Gift, Star } from 'lucide-react';
@@ -14,7 +15,7 @@ const chartData = [
 ];
 
 function Dashboard() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => getStoredUser());
   const { setLoading } = useContext(LoadingContext);
   const [isLight, setIsLight] = useState(typeof document !== 'undefined' && document.documentElement.classList.contains('light-theme'));
   
@@ -39,7 +40,7 @@ function Dashboard() {
   }, []);
 
   useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem("user"));
+    const storedUser = getStoredUser();
     setUser(storedUser);
     if (setLoading) setLoading(false);
 

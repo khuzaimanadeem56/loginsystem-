@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { API_URL, getApiUrl } from "../config/api";
+import { saveSession, isAdminUser } from "../utils/auth";
 
 // Safe API URL resolution fallback
 const resolvedApiUrl =
@@ -53,19 +54,16 @@ function Login() {
       }
 
       if (res.ok && data) {
-        if (data.token) {
-          localStorage.setItem("token", data.token);
-        }
         const loggedUser = {
           ...data.user,
-          role: data.user?.email === "khuzi56@gmail.com" ? "admin" : "user",
+          role: isAdminUser(data.user) ? "admin" : data.user?.role || "user",
         };
-        localStorage.setItem("user", JSON.stringify(loggedUser));
+        saveSession({ user: loggedUser, token: data.token, remember: rememberMe });
         setSuccess(true);
         setTimeout(() => {
           loggedUser.role === "admin"
-            ? navigate("/admin/dashboard")
-            : navigate("/dashboard");
+            ? navigate("/admin/dashboard", { replace: true })
+            : navigate("/dashboard", { replace: true });
         }, 1400);
       } else {
         setError(data?.message || "Invalid credentials. Please verify your email and password.");

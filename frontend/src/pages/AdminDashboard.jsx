@@ -6,9 +6,10 @@ import { motion } from "framer-motion";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { LoadingContext } from '../contexts/LoadingContext';
 import { API_URL } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
 function AdminDashboard() {
-  const user = JSON.parse(localStorage.getItem("user"));
+  const user = getStoredUser();
   const { setLoading } = useContext(LoadingContext);
   const [isLight, setIsLight] = useState(typeof document !== 'undefined' && document.documentElement.classList.contains('light-theme'));
 

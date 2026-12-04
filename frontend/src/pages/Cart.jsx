@@ -5,6 +5,7 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import { ShoppingCart, CreditCard, X, Trash2, Plus, Minus, MapPin, CheckCircle2, Wallet } from "lucide-react";
 import { API_URL as API, getImageUrl } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
 function Cart() {
   const [cart, setCart] = useState([]);
@@ -17,7 +18,7 @@ function Cart() {
   useEffect(() => {
     const c = JSON.parse(localStorage.getItem("cart")) || [];
     setCart(c);
-    const savedUser = JSON.parse(localStorage.getItem("user"));
+    const savedUser = getStoredUser();
     if (savedUser) setAddress(savedUser.address || "");
   }, []);
 
@@ -55,8 +56,8 @@ function Cart() {
       for (let idx = 0; idx < cart.length; idx++) {
         const it = cart[idx];
         const orderData = {
-          userEmail: JSON.parse(localStorage.getItem('user'))?.email || 'guest',
-          userName: JSON.parse(localStorage.getItem('user'))?.name || 'Guest',
+          userEmail: getStoredUser()?.email || 'guest',
+          userName: getStoredUser()?.name || 'Guest',
           productName: it.name,
           productId: it._id,
           quantity: it.quantity || 1,
@@ -100,8 +101,8 @@ function Cart() {
           items: cart,
           success_url: window.location.origin + '/success',
           cancel_url: window.location.origin + '/cancel',
-          email: JSON.parse(localStorage.getItem('user'))?.email,
-          name: JSON.parse(localStorage.getItem('user'))?.name,
+          email: getStoredUser()?.email,
+          name: getStoredUser()?.name,
           address
         })
       });
@@ -136,7 +137,7 @@ function Cart() {
       <Sidebar />
 
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        <Navbar user={JSON.parse(localStorage.getItem('user'))} />
+        <Navbar user={getStoredUser()} />
 
         <main className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
           <div className="max-w-5xl mx-auto">

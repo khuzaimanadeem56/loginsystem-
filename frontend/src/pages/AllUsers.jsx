@@ -6,12 +6,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Mail, Phone, User as UserIcon, Info, Search, Trash2, Edit3, ShieldCheck } from "lucide-react";
 import Swal from "sweetalert2"; // For beautiful alerts (npm install sweetalert2)
 import { API_URL as API } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
 function AllUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const currentUser = JSON.parse(localStorage.getItem("user"));
+  const currentUser = getStoredUser();
   const fetchUsers = () => {
     setLoading(true);
     fetch(`${API}/auth/users`)

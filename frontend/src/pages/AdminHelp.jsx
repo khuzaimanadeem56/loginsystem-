@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import { API_URL as API } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
 function AdminHelp() {
   const [threads, setThreads] = useState([]);
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState([]);
   const [reply, setReply] = useState("");
-  const user = JSON.parse(localStorage.getItem('user'));
+  const user = getStoredUser();
 
   useEffect(() => {
     fetchThreads();

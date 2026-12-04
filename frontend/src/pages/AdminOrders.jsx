@@ -4,11 +4,12 @@ import Sidebar from "../components/Sidebar";
 import { Search } from "lucide-react";
 import { motion } from "framer-motion";
 import { API_URL as API } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
 function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [search, setSearch] = useState("");
-  const user = JSON.parse(localStorage.getItem("user"));
+  const user = getStoredUser();
 
   useEffect(() => {
     fetch(`${API}/orders`)

@@ -4,11 +4,12 @@ import Sidebar from "../components/Sidebar";
 import { ShoppingBag, Clock, CheckCircle2, XCircle, Receipt, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 import { API_URL as API } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
  function OrderHistory() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const user = JSON.parse(localStorage.getItem("user")) || null;
+  const user = getStoredUser();
 
   useEffect(() => {
     if (user?.email) {

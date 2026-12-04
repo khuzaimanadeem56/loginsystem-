@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { FaSearch, FaBell, FaCog, FaStar } from "react-icons/fa";
 import { Menu } from "lucide-react";
 import { API_URL, getImageUrl } from "../config/api";
+import { clearSession, isAdminUser } from "../utils/auth";
 
 function Navbar({ user }) {
   const [open, setOpen] = useState(false);
@@ -17,7 +18,7 @@ function Navbar({ user }) {
   const debounceRef = { current: null };
   const navigate = useNavigate();
   const location = useLocation();
-  const isAdmin = user?.email === "khuzi56@gmail.com";
+  const isAdmin = isAdminUser(user);
   useEffect(() => {
     // apply theme class to body
     if (theme === 'light') {
@@ -61,8 +62,12 @@ function Navbar({ user }) {
   const title = getTitleFromPath(location.pathname);
 
   const logout = () => {
-    localStorage.removeItem("user");
-    navigate("/");
+    setOpen(false);
+    clearSession();
+    navigate("/login", { replace: true });
+    try {
+      window.history.replaceState(null, "", "/login");
+    } catch {}
   };
 
   // fuzzy match helper (subsequence match)

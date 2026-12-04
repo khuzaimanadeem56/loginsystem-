@@ -4,9 +4,10 @@ import Sidebar from "../components/Sidebar";
 import { Star, Send, Sparkles, MessageSquare } from "lucide-react";
 import { motion } from "framer-motion";
 import { API_URL as API } from "../config/api";
+import { getStoredUser, updateStoredUser } from "../utils/auth";
 
 function Reviews() {
-  const stored = JSON.parse(localStorage.getItem("user") || "null");
+  const stored = getStoredUser();
   const [form, setForm] = useState({ rating: 0, name: "", title: "", comment: "" });
   // Prefill logic (No changes)
   useEffect(() => {
@@ -21,8 +22,8 @@ function Reviews() {
           if (profile && profile.name) {
             setForm(f => ({ ...f, name: profile.name }));
             try {
-              const existing = JSON.parse(localStorage.getItem('user') || '{}');
-              localStorage.setItem('user', JSON.stringify({ ...existing, name: profile.name }));
+              const existing = getStoredUser() || {};
+              updateStoredUser({ ...existing, name: profile.name });
             } catch {}
           }
         })

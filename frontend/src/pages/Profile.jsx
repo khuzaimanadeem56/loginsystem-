@@ -4,9 +4,10 @@ import Sidebar from "../components/Sidebar";
 import { User, Camera, X, Check, Mail, Phone, ShieldCheck, Globe, Cpu, Edit3, Trash2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { API_URL as API, getImageUrl } from "../config/api";
+import { getStoredUser, updateStoredUser } from "../utils/auth";
 
 function Profile() {
-  const stored = JSON.parse(localStorage.getItem("user") || "null");
+  const stored = getStoredUser();
   const [user, setUser] = useState(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({});
@@ -38,8 +39,7 @@ function Profile() {
 
     const data = await res.json();
     setUser(data.user);
-    localStorage.setItem("user", JSON.stringify(data.user));
-    window.dispatchEvent(new CustomEvent("userUpdated", { detail: data.user }));
+    updateStoredUser(data.user);
     setOpen(false);
   };
 

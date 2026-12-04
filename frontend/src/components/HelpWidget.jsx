@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Mail, MessageCircle, HelpCircle, Send, X, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { API_URL as API } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
 function HelpWidget() {
   const [open, setOpen] = useState(false);
@@ -9,7 +10,7 @@ function HelpWidget() {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   
-  const user = JSON.parse(localStorage.getItem('user')) || { email: 'guest', name: 'Guest' };
+  const user = getStoredUser() || { email: 'guest', name: 'Guest' };
   const pollRef = useRef(null);
   const chatEndRef = useRef(null);
 

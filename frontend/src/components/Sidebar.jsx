@@ -16,13 +16,14 @@ import {
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { LoadingContext } from '../contexts/LoadingContext';
+import { getStoredUser, isAdminUser, clearSession } from '../utils/auth';
 
 function Sidebar() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem("user"));
-  const isAdmin = user?.email === "khuzi56@gmail.com";
+  const user = getStoredUser();
+  const isAdmin = isAdminUser(user);
   const { setLoading } = useContext(LoadingContext);
 
   // Listen for mobile sidebar toggle from Navbar
@@ -46,8 +47,11 @@ function Sidebar() {
 
   const logout = () => {
     setIsMobileOpen(false);
-    localStorage.removeItem("user");
-    navigate("/");
+    clearSession();
+    navigate("/login", { replace: true });
+    try {
+      window.history.replaceState(null, "", "/login");
+    } catch {}
   };
 
   const isActive = (path) =>

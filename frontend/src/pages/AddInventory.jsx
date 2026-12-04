@@ -4,6 +4,7 @@ import Sidebar from "../components/Sidebar";
 import { motion, AnimatePresence } from "framer-motion";
 import { Package, Plus, Search, Image as ImageIcon, X, Edit, Trash2, Minus } from "lucide-react";
 import { API_URL as API, getImageUrl } from "../config/api";
+import { getStoredUser, isAdminUser } from "../utils/auth";
 
 function AddInventory() {
   const [showModal, setShowModal] = useState(false);
@@ -104,8 +105,8 @@ function AddInventory() {
     }
   };
 
-  const user = JSON.parse(localStorage.getItem("user")) || null;
-  const isAdmin = user?.email === "khuzi56@gmail.com";
+  const user = getStoredUser();
+  const isAdmin = isAdminUser(user);
 
   const startEdit = (it) => {
     setEditingId(it._id);

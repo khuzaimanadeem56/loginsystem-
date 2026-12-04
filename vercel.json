@@ -17,8 +17,16 @@
       "destination": { "service": "backend" }
     },
     {
-      "source": "/(.*)",
+      "source": "/assets/(.*)",
       "destination": { "service": "frontend" }
+    },
+    {
+      "source": "/(.*\\.(js|mjs|css|map|json|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2|ttf|eot|txt|xml|pdf|webmanifest))",
+      "destination": { "service": "frontend" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "frontend", "path": "/index.html" }
     }
   ]
 }

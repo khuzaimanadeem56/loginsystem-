@@ -4,14 +4,15 @@ import Sidebar from "../components/Sidebar";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, Trash2, UserCircle, MessageSquareQuote, Loader2 } from "lucide-react";
 import { API_URL as API, getImageUrl } from "../config/api";
+import { getStoredUser, isAdminUser } from "../utils/auth";
 
 function AdminReviews() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true); // ðŸ‘ˆ Loading state add ki
-  const user = JSON.parse(localStorage.getItem("user"));
+  const user = getStoredUser();
   useEffect(() => {
-    if (!user || user.email !== "khuzi56@gmail.com") {
-      window.location.href = "/dashboard";
+    if (!user || !isAdminUser(user)) {
+      window.location.replace("/dashboard");
       return;
     }
     fetchReviews();

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, ArrowLeft, ShieldCheck, Smartphone, Landmark, X, Copy, CreditCard } from "lucide-react";
 import { useState, useEffect } from "react";
 import { API_URL as API, getImageUrl } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
 function Checkout() {
   const location = useLocation();
@@ -23,13 +24,27 @@ function Checkout() {
   };
 
   useEffect(() => {
-    const savedUser = JSON.parse(localStorage.getItem("user"));
+    const savedUser = getStoredUser();
     if (savedUser) {
       setUserData({ name: savedUser.name || "", email: savedUser.email || "" });
     }
   }, []);
 
-  if (!product) return <div className="h-screen bg-[#020617] flex items-center justify-center text-white italic">Redirecting to store...</div>;
+  useEffect(() => {
+    if (!product) {
+      const timer = setTimeout(() => navigate("/products", { replace: true }), 800);
+      return () => clearTimeout(timer);
+    }
+  }, [product, navigate]);
+
+  if (!product) return (
+    <div className="h-screen bg-[#020617] flex flex-col items-center justify-center text-white gap-4 p-4">
+      <p className="italic text-slate-400 text-sm">No checkout item selected. Redirecting to marketplace...</p>
+      <button onClick={() => navigate("/products", { replace: true })} className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer">
+        Go to Marketplace
+      </button>
+    </div>
+  );
 
   const shippingFee = 250; // RS. 250 Shipping
   const subtotal = product.sale * quantity;

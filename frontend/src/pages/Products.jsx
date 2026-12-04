@@ -5,6 +5,7 @@ import Sidebar from "../components/Sidebar";
 import { Search, ShoppingCart, Minus, Plus, Tag } from "lucide-react";
 import { motion } from "framer-motion";
 import { API_URL as API, getImageUrl } from "../config/api";
+import { getStoredUser } from "../utils/auth";
 
 function Products() {
   const [items, setItems] = useState([]);
@@ -19,7 +20,7 @@ function Products() {
       .catch(console.error);
   }, []);
 
-  const user = JSON.parse(localStorage.getItem("user")) || null;
+  const user = getStoredUser();
 
   const handleBuyNow = (product) => {
     const selectedQty = qty[product._id] || 1;
