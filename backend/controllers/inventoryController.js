@@ -110,7 +110,7 @@ export const getInventory = async (req, res) => {
     if (!isDbConnected()) {
       await connectDB();
     }
-    const items = await Inventory.find().sort({ createdAt: -1 });
+    const items = await Inventory.find().sort({ createdAt: -1 }).lean();
     return res.json(items);
   } catch (err) {
     console.error("[Get Inventory Error]:", err);
@@ -123,7 +123,7 @@ export const getInventoryById = async (req, res) => {
     if (!isDbConnected()) {
       await connectDB();
     }
-    const item = await Inventory.findById(req.params.id);
+    const item = await Inventory.findById(req.params.id).lean();
     if (!item) {
       return res.status(404).json({ message: "Product not found." });
     }

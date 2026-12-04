@@ -7,7 +7,7 @@ export const getReviews = async (req, res) => {
     if (!isDbConnected()) await connectDB();
     const { userId } = req.query;
     const filter = userId ? { userId } : {};
-    const reviews = await Review.find(filter).sort({ createdAt: -1 });
+    const reviews = await Review.find(filter).sort({ createdAt: -1 }).lean();
     res.json(reviews);
   } catch (err) {
     console.error("[Get Reviews Error]:", err);

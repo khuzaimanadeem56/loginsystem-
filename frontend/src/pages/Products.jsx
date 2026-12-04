@@ -15,12 +15,17 @@ import { motion } from "framer-motion";
 import { API_URL as API, getImageUrl } from "../config/api";
 import { getStoredUser } from "../utils/auth";
 import { formatPKR, getProductPricing } from "../utils/formatters";
+import { cachedFetchJson } from "../utils/apiCache";
+import Pagination from "../components/Pagination";
+
+const PAGE_SIZE = 12;
 
 function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
+  const [page, setPage] = useState(1);
   const [qty, setQty] = useState({});
   const navigate = useNavigate();
 
@@ -28,12 +33,12 @@ function Products() {
   useEffect(() => {
     const urlQuery = searchParams.get("q") || "";
     setSearch(urlQuery);
+    setPage(1);
   }, [searchParams]);
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API}/inventory`)
-      .then((r) => (r.ok ? r.json() : []))
+    cachedFetchJson(`${API}/inventory`, { ttlMs: 45000 })
       .then((data) => {
         setItems(Array.isArray(data) ? data : []);
         setLoading(false);
@@ -102,6 +107,11 @@ function Products() {
       (it.description || "").toLowerCase().includes(q)
     );
   });
+
+  const paginatedItems = filteredItems.slice(
+    (page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE
+  );
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#030712]">
@@ -205,9 +215,10 @@ function Products() {
               )}
             </div>
           ) : (
-            /* Products Grid */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6 pb-10">
-              {filteredItems.map((it) => {
+            <>
+            {/* Products Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6 pb-6">
+              {paginatedItems.map((it) => {
                 const { originalPrice, salePrice, discountPercent, hasDiscount } =
                   getProductPricing(it);
 
@@ -353,6 +364,13 @@ function Products() {
                 );
               })}
             </div>
+            <Pagination
+              currentPage={page}
+              totalItems={filteredItems.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
+            </>
           )}
         </main>
       </div>

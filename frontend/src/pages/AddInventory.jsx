@@ -15,6 +15,10 @@ import {
 import { API_URL as API, getImageUrl } from "../config/api";
 import { getStoredUser, isAdminUser } from "../utils/auth";
 import { formatPKR, getProductPricing } from "../utils/formatters";
+import { cachedFetchJson, invalidateCache } from "../utils/apiCache";
+import Pagination from "../components/Pagination";
+
+const PAGE_SIZE = 12;
 
 function AddInventory() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -32,18 +36,19 @@ function AddInventory() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
+  const [page, setPage] = useState(1);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
 
   useEffect(() => {
     setSearch(searchParams.get("q") || "");
+    setPage(1);
   }, [searchParams]);
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API}/inventory`)
-      .then((r) => (r.ok ? r.json() : []))
+    cachedFetchJson(`${API}/inventory`, { ttlMs: 45000 })
       .then((data) => {
         setItems(Array.isArray(data) ? data : []);
         setLoading(false);
@@ -58,7 +63,12 @@ function AddInventory() {
     if (!imageFile) return;
     const url = URL.createObjectURL(imageFile);
     setPreview(url);
-    return () => URL.revokeObjectURL(url);
+    const paginatedItems = filteredItems.slice(
+    (page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE
+  );
+
+  return () => URL.revokeObjectURL(url);
   }, [imageFile]);
 
   const removeImage = () => {
@@ -73,6 +83,7 @@ function AddInventory() {
       const res = await fetch(`${API}/inventory/${id}`, { method: "DELETE" });
       if (res.ok) {
         setItems((prev) => prev.filter((item) => item._id !== id));
+        invalidateCache("/inventory");
         setMessage({ type: "success", text: "Product deleted successfully." });
         setTimeout(() => setMessage(null), 3500);
       } else {
@@ -112,6 +123,7 @@ function AddInventory() {
       } else {
         setItems((s) => [created, ...s]);
       }
+      invalidateCache("/inventory");
       setShowModal(false);
       setName("");
       setCategory("Accessories");
@@ -161,6 +173,11 @@ function AddInventory() {
       (it.description || "").toLowerCase().includes(q)
     );
   });
+
+  const paginatedItems = filteredItems.slice(
+    (page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE
+  );
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#030712] text-white">
@@ -451,8 +468,9 @@ function AddInventory() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-10">
-              {filteredItems.map((it) => {
+            <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-6">
+              {paginatedItems.map((it) => {
                 const { originalPrice, salePrice, discountPercent, hasDiscount } =
                   getProductPricing(it);
 
@@ -549,6 +567,13 @@ function AddInventory() {
                 );
               })}
             </div>
+            <Pagination
+              currentPage={page}
+              totalItems={filteredItems.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
+            </>
           )}
         </main>
       </div>

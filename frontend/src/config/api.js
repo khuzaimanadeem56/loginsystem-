@@ -60,8 +60,8 @@ export const getApiUrl = (endpoint = "") => {
   return `${base}${cleanEndpoint}`;
 };
 
-// Safe helper to resolve image URLs across Cloudinary (https://), Data URIs, and legacy /uploads paths
-export const getImageUrl = (imagePath) => {
+// Safe helper to resolve image URLs across Cloudinary (with auto WebP/quality optimization), Data URIs, and legacy /uploads paths
+export const getImageUrl = (imagePath, { width = 800 } = {}) => {
   if (!imagePath || typeof imagePath !== "string") return "";
   const trimmed = imagePath.trim();
   if (
@@ -70,6 +70,17 @@ export const getImageUrl = (imagePath) => {
     trimmed.startsWith("data:") ||
     trimmed.startsWith("blob:")
   ) {
+    // Automatically inject Cloudinary f_auto,q_auto optimization for faster page loads
+    if (
+      trimmed.includes("res.cloudinary.com/") &&
+      trimmed.includes("/image/upload/") &&
+      !trimmed.includes("/f_auto")
+    ) {
+      return trimmed.replace(
+        "/image/upload/",
+        `/image/upload/f_auto,q_auto,w_${width},c_limit/`
+      );
+    }
     return trimmed;
   }
   const cleanPath = trimmed.startsWith("/") ? trimmed : `/uploads/${trimmed}`;

@@ -7,8 +7,10 @@ import { formatDateTimePK } from "../utils/formatters";
 
 function AdminHelp() {
   const [threads, setThreads] = useState([]);
+  const [loadingThreads, setLoadingThreads] = useState(true);
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [reply, setReply] = useState("");
   const user = getStoredUser();
 
@@ -17,18 +19,22 @@ function AdminHelp() {
   }, []);
 
   const fetchThreads = async () => {
+    setLoadingThreads(true);
     try {
       const res = await fetch(`${API}/help/threads`);
       if (res.ok) setThreads(await res.json());
     } catch (e) { console.error(e); }
+    finally { setLoadingThreads(false); }
   };
 
   const openThread = async (id) => {
     setSelected(id);
+    setLoadingMsgs(true);
     try {
       const res = await fetch(`${API}/help/thread/${encodeURIComponent(id)}`);
       if (res.ok) setMessages(await res.json());
     } catch (e) { console.error(e); }
+    finally { setLoadingMsgs(false); }
   };
 
   const sendReply = async () => {
@@ -55,7 +61,13 @@ function AdminHelp() {
             <div className="col-span-1 bg-[#0f172a] p-4 rounded-2xl border border-white/5">
               <h3 className="font-black text-sm uppercase tracking-wider mb-4 text-cyan-400">Conversations</h3>
               <div className="space-y-2 max-h-60 md:max-h-[70vh] overflow-y-auto custom-scrollbar">
-                {threads.length === 0 ? (
+                {loadingThreads ? (
+                  <div className="space-y-2">
+                    {[1, 2, 3].map((n) => (
+                      <div key={n} className="h-14 rounded-xl bg-white/5 animate-pulse" />
+                    ))}
+                  </div>
+                ) : threads.length === 0 ? (
                   <p className="text-xs text-slate-500 italic">No inquiries found.</p>
                 ) : (
                   threads.map(t => (
@@ -80,7 +92,13 @@ function AdminHelp() {
                 {selected ? `Chat with: ${selected}` : 'Select a conversation from left'}
               </h3>
               <div className="flex-1 overflow-y-auto space-y-3 p-2 custom-scrollbar">
-                {messages.length === 0 ? (
+                {loadingMsgs ? (
+                  <div className="space-y-3">
+                    {[1, 2, 3].map((n) => (
+                      <div key={n} className="h-12 w-2/3 rounded-xl bg-white/5 animate-pulse" />
+                    ))}
+                  </div>
+                ) : messages.length === 0 ? (
                   <div className="h-full flex items-center justify-center text-slate-500 text-xs italic">
                     {selected ? 'No messages in this conversation yet.' : 'Click on a user email to view messages.'}
                   </div>

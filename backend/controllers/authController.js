@@ -732,7 +732,8 @@ export const getAllUsers = async (req, res) => {
     if (!isDbConnected()) await connectDB();
     const users = await User.find()
       .select("-password -resetPasswordToken -resetPasswordExpires")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
     res.json(users.map(sanitizeUser));
   } catch (err) {
     res.status(500).json({ message: err.message });

@@ -16,12 +16,17 @@ import Swal from "sweetalert2";
 import { API_URL as API, getImageUrl } from "../config/api";
 import { getStoredUser, isAdminUser } from "../utils/auth";
 import { formatDatePK } from "../utils/formatters";
+import { cachedFetchJson, invalidateCache } from "../utils/apiCache";
+import Pagination from "../components/Pagination";
+
+const REVIEWS_PAGE_SIZE = 9;
 
 function AdminReviews() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expandedIds, setExpandedIds] = useState({});
   const [selectedReview, setSelectedReview] = useState(null);
+  const [page, setPage] = useState(1);
   const [deletingId, setDeletingId] = useState(null);
   const user = getStoredUser();
 
@@ -38,8 +43,8 @@ function AdminReviews() {
       setLoading(true);
       // Fetch reviews and users in parallel (2 requests instead of N+1!)
       const [revRes, usrRes] = await Promise.allSettled([
-        fetch(`${API}/reviews`).then((r) => (r.ok ? r.json() : [])),
-        fetch(`${API}/auth/users`).then((r) => (r.ok ? r.json() : [])),
+        cachedFetchJson(`${API}/reviews`, { ttlMs: 30000 }),
+        cachedFetchJson(`${API}/auth/users`, { ttlMs: 45000 }),
       ]);
 
       const data =
@@ -101,6 +106,7 @@ function AdminReviews() {
       }
 
       setReviews((prev) => prev.filter((r) => r._id !== review._id));
+      invalidateCache("/reviews");
       if (selectedReview?._id === review._id) setSelectedReview(null);
 
       Swal.fire({
@@ -160,8 +166,11 @@ function AdminReviews() {
               ))}
             </div>
           ) : reviews.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pb-10">
-              {reviews.map((r) => {
+            <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pb-6">
+              {reviews
+                .slice((page - 1) * REVIEWS_PAGE_SIZE, page * REVIEWS_PAGE_SIZE)
+                .map((r) => {
                 const isExpanded = Boolean(expandedIds[r._id]);
                 const isLong =
                   (r.comment || "").length > 110 || (r.title || "").length > 40;
@@ -281,6 +290,13 @@ function AdminReviews() {
                 );
               })}
             </div>
+            <Pagination
+              currentPage={page}
+              totalItems={reviews.length}
+              pageSize={REVIEWS_PAGE_SIZE}
+              onPageChange={setPage}
+            />
+            </>
           ) : (
             <div className="flex flex-col items-center justify-center h-64 border border-dashed border-gray-800 rounded-2xl">
               <p className="text-gray-500 font-bold uppercase text-xs tracking-widest">

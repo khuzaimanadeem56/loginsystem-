@@ -29,10 +29,15 @@ import {
   formatDateTimePK,
   formatOrderId,
 } from "../utils/formatters";
+import { cachedFetchJson } from "../utils/apiCache";
+import Pagination from "../components/Pagination";
+
+const HISTORY_PAGE_SIZE = 8;
 
 function OrderHistory() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [receiptMsg, setReceiptMsg] = useState("");
   const user = getStoredUser();
@@ -44,8 +49,9 @@ function OrderHistory() {
       return;
     }
     setLoading(true);
-    fetch(`${API}/orders?email=${encodeURIComponent(user.email)}`)
-      .then((res) => (res.ok ? res.json() : []))
+    cachedFetchJson(`${API}/orders?email=${encodeURIComponent(user.email)}`, {
+      ttlMs: 25000,
+    })
       .then((data) => {
         const list = Array.isArray(data) ? data : [];
         setOrders(list.sort((a, b) => new Date(b.date) - new Date(a.date)));
@@ -210,8 +216,11 @@ function OrderHistory() {
                 </button>
               </div>
             ) : (
-              <div className="space-y-4 pb-8">
-                {orders.map((order) => (
+              <>
+              <div className="space-y-4 pb-6">
+                {orders
+                  .slice((page - 1) * HISTORY_PAGE_SIZE, page * HISTORY_PAGE_SIZE)
+                  .map((order) => (
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -304,6 +313,13 @@ function OrderHistory() {
                   </motion.div>
                 ))}
               </div>
+              <Pagination
+                currentPage={page}
+                totalItems={orders.length}
+                pageSize={HISTORY_PAGE_SIZE}
+                onPageChange={setPage}
+              />
+              </>
             )}
           </div>
         </main>

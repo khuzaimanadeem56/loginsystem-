@@ -18,11 +18,16 @@ import {
 import Swal from "sweetalert2";
 import { API_URL as API, getImageUrl } from "../config/api";
 import { getStoredUser, updateStoredUser } from "../utils/auth";
+import { cachedFetchJson, invalidateCache } from "../utils/apiCache";
+import Pagination from "../components/Pagination";
+
+const USERS_PAGE_SIZE = 9;
 
 function AllUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [page, setPage] = useState(1);
   const [editingUser, setEditingUser] = useState(null);
   const [editForm, setEditForm] = useState({
     name: "",
@@ -36,10 +41,9 @@ function AllUsers() {
 
   const currentUser = getStoredUser();
 
-  const fetchUsers = () => {
+  const fetchUsers = (force = false) => {
     setLoading(true);
-    fetch(`${API}/auth/users`)
-      .then((res) => res.json())
+    cachedFetchJson(`${API}/auth/users`, { ttlMs: 30000, force })
       .then((data) => {
         setUsers(Array.isArray(data) ? data : []);
         setLoading(false);
@@ -117,6 +121,7 @@ function AllUsers() {
       setUsers((prev) =>
         prev.map((u) => (u._id === editingUser._id ? updated : u))
       );
+      invalidateCache("/auth/users");
 
       // If admin updated their own profile, sync current session
       if (currentUser && currentUser._id === editingUser._id) {
@@ -167,6 +172,7 @@ function AllUsers() {
         });
         if (response.ok) {
           setUsers((prev) => prev.filter((u) => u._id !== id));
+          invalidateCache("/auth/users");
           Swal.fire({
             title: "Deleted!",
             icon: "success",
@@ -220,7 +226,10 @@ function AllUsers() {
               <input
                 type="text"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search by name, email, or role..."
                 className="bg-white/5 border border-white/10 rounded-full py-2.5 pl-10 pr-5 text-xs focus:outline-none focus:border-cyan-500/50 w-full transition-all backdrop-blur-md font-bold text-white"
               />
@@ -242,9 +251,12 @@ function AllUsers() {
               No users match your search.
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5 pb-10">
+            <>
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5 pb-6">
               <AnimatePresence>
-                {filteredUsers.map((u) => (
+                {filteredUsers
+                  .slice((page - 1) * USERS_PAGE_SIZE, page * USERS_PAGE_SIZE)
+                  .map((u) => (
                   <UserCard
                     key={u._id}
                     u={u}
@@ -254,6 +266,13 @@ function AllUsers() {
                 ))}
               </AnimatePresence>
             </div>
+            <Pagination
+              currentPage={page}
+              totalItems={filteredUsers.length}
+              pageSize={USERS_PAGE_SIZE}
+              onPageChange={setPage}
+            />
+            </>
           )}
         </main>
       </div>

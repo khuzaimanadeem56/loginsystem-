@@ -14,6 +14,7 @@
 
 import { getApiUrl } from "../config/api";
 import { getProductPricing } from "../utils/formatters";
+import { invalidateCache } from "../utils/apiCache";
 
 export const PAYMENT_MODE = (
   import.meta.env.VITE_PAYMENT_MODE || "demo"
@@ -201,6 +202,9 @@ export async function processDemoPayment({
   } catch {
     // Non-fatal
   }
+
+  // Invalidate cached order lists so Order History & Admin Orders show the new order immediately
+  invalidateCache("/orders");
 
   return receiptPayload;
 }

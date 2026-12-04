@@ -24,6 +24,10 @@ import {
   formatDateTimePK,
   formatOrderId,
 } from "../utils/formatters";
+import { cachedFetchJson, invalidateCache } from "../utils/apiCache";
+import Pagination from "../components/Pagination";
+
+const ORDERS_PAGE_SIZE = 10;
 
 const ORDER_STATUSES = [
   "Pending",
@@ -41,18 +45,20 @@ function AdminOrders() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [page, setPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
   const [feedback, setFeedback] = useState("");
   const user = getStoredUser();
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (force = false) => {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`${API}/orders/admin/all`);
-      if (!res.ok) throw new Error(`Server returned ${res.status}`);
-      const data = await res.json();
+      const data = await cachedFetchJson(`${API}/orders/admin/all`, {
+        ttlMs: 25000,
+        force,
+      });
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to fetch admin orders:", err);
@@ -82,6 +88,7 @@ function AdminOrders() {
       setOrders((prev) =>
         prev.map((o) => (o._id === id ? { ...o, status: newStatus } : o))
       );
+      invalidateCache("/orders");
       setSelectedOrder((prev) =>
         prev && prev._id === id ? { ...prev, status: newStatus } : prev
       );
@@ -160,12 +167,15 @@ function AdminOrders() {
                 <input
                   value={search}
                   placeholder="Search Order ID, TID, Customer..."
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   className="w-full bg-[#111827] border border-gray-800 rounded-xl pl-10 pr-4 py-2 text-sm outline-none focus:border-cyan-500 transition-colors"
                 />
               </div>
               <button
-                onClick={fetchOrders}
+                onClick={() => fetchOrders(true)}
                 disabled={loading}
                 className="p-2.5 rounded-xl bg-[#111827] border border-gray-800 hover:border-cyan-500/40 text-slate-300 hover:text-white transition-colors cursor-pointer"
                 title="Refresh Orders"
@@ -181,7 +191,10 @@ function AdminOrders() {
               (st) => (
                 <button
                   key={st}
-                  onClick={() => setStatusFilter(st)}
+                  onClick={() => {
+                    setStatusFilter(st);
+                    setPage(1);
+                  }}
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
                     statusFilter === st
                       ? "bg-cyan-600 border-cyan-500 text-white"
@@ -250,7 +263,9 @@ function AdminOrders() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-800/50">
-                    {filteredOrders.map((order) => (
+                    {filteredOrders
+                      .slice((page - 1) * ORDERS_PAGE_SIZE, page * ORDERS_PAGE_SIZE)
+                      .map((order) => (
                       <tr
                         key={order._id}
                         className="hover:bg-white/[0.02] transition-colors"
@@ -335,7 +350,9 @@ function AdminOrders() {
 
               {/* Mobile Cards View */}
               <div className="md:hidden space-y-3 pb-6">
-                {filteredOrders.map((order) => (
+                {filteredOrders
+                  .slice((page - 1) * ORDERS_PAGE_SIZE, page * ORDERS_PAGE_SIZE)
+                  .map((order) => (
                   <div
                     key={order._id}
                     className="bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3"
@@ -400,6 +417,12 @@ function AdminOrders() {
                   </div>
                 ))}
               </div>
+              <Pagination
+                currentPage={page}
+                totalItems={filteredOrders.length}
+                pageSize={ORDERS_PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </>
           )}
         </main>

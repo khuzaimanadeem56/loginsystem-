@@ -30,6 +30,7 @@ import { API_URL } from "../config/api";
 import { getStoredUser } from "../utils/auth";
 import { formatPKR, formatDatePK, formatOrderId } from "../utils/formatters";
 import { isDemoOrder } from "../services/paymentService";
+import { cachedFetchJson } from "../utils/apiCache";
 
 function AdminDashboard() {
   const user = getStoredUser();
@@ -80,15 +81,15 @@ function AdminDashboard() {
     };
   }, []);
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = async (force = false) => {
     setDataLoading(true);
     try {
       const [uRes, pRes, oRes, rRes, hRes] = await Promise.allSettled([
-        fetch(`${API_URL}/auth/users`).then((r) => (r.ok ? r.json() : [])),
-        fetch(`${API_URL}/inventory`).then((r) => (r.ok ? r.json() : [])),
-        fetch(`${API_URL}/orders/admin/all`).then((r) => (r.ok ? r.json() : [])),
-        fetch(`${API_URL}/reviews`).then((r) => (r.ok ? r.json() : [])),
-        fetch(`${API_URL}/help/threads`).then((r) => (r.ok ? r.json() : [])),
+        cachedFetchJson(`${API_URL}/auth/users`, { ttlMs: 30000, force }),
+        cachedFetchJson(`${API_URL}/inventory`, { ttlMs: 45000, force }),
+        cachedFetchJson(`${API_URL}/orders/admin/all`, { ttlMs: 25000, force }),
+        cachedFetchJson(`${API_URL}/reviews`, { ttlMs: 30000, force }),
+        cachedFetchJson(`${API_URL}/help/threads`, { ttlMs: 25000, force }),
       ]);
 
       const users =
@@ -274,7 +275,7 @@ function AdminDashboard() {
               </p>
             </div>
             <button
-              onClick={loadDashboardData}
+              onClick={() => loadDashboardData(true)}
               disabled={dataLoading}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer disabled:opacity-50"
             >

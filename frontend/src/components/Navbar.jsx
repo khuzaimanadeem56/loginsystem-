@@ -4,6 +4,7 @@ import { FaSearch, FaBell, FaCog, FaStar } from "react-icons/fa";
 import { Menu, Bell, Package, MessageCircle, X } from "lucide-react";
 import { API_URL, getImageUrl } from "../config/api";
 import { clearSession, isAdminUser } from "../utils/auth";
+import { cachedFetchJson } from "../utils/apiCache";
 import { formatDatePK, formatOrderId, formatPKR } from "../utils/formatters";
 
 function Navbar({ user }) {
@@ -245,19 +246,15 @@ function Navbar({ user }) {
   const fetchProductSuggestions = async (q) => {
     if (!q) return [];
     try {
-      if (fetchController.current) fetchController.current.abort();
-      fetchController.current = new AbortController();
-      const res = await fetch(`${API_URL}/inventory`, {
-        signal: fetchController.current.signal,
-      });
-      if (!res.ok) return [];
-      const items = await res.json();
+      const items = await cachedFetchJson(`${API_URL}/inventory`, { ttlMs: 60000 });
       if (!Array.isArray(items)) return [];
       return items
         .filter((it) => {
           const name = (it.name || "").toString().toLowerCase();
+          const category = (it.category || "").toString().toLowerCase();
           const desc = (it.description || "").toString().toLowerCase();
-          return name.includes(q.toLowerCase()) || desc.includes(q.toLowerCase());
+          const needle = q.toLowerCase();
+          return name.includes(needle) || category.includes(needle) || desc.includes(needle);
         })
         .slice(0, 6)
         .map((it) => ({

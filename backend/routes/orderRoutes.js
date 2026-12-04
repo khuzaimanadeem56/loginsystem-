@@ -50,7 +50,7 @@ router.get("/", async (req, res) => {
     const filter = email
       ? { userEmail: { $regex: `^${String(email).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" } }
       : {};
-    const orders = await Order.find(filter).sort({ date: -1 });
+    const orders = await Order.find(filter).sort({ date: -1 }).lean();
     res.json(orders);
   } catch (error) {
     console.error("Error fetching orders:", error);
@@ -62,7 +62,7 @@ router.get("/", async (req, res) => {
 router.get("/admin/all", async (_req, res) => {
   try {
     if (!isDbConnected()) await connectDB();
-    const orders = await Order.find().sort({ date: -1 });
+    const orders = await Order.find().sort({ date: -1 }).lean();
     res.json(orders);
   } catch (error) {
     console.error("Error fetching all orders:", error);
